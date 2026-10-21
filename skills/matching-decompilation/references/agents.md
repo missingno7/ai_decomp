@@ -29,7 +29,12 @@ multiplies conflicts and supervision cost:
   the whole repository per worker; one clone in DuckTales Amiga took 24 GB. Workers never edit
   canonical source, manifests or acceptance tools, and never commit.
 - **One integrator** promotes through the fresh strict gate, resolves overlaps and commits. Shared
-  headers and global symbol ownership have one owner.
+  headers and global symbol ownership have one owner. Make the integrator script fail closed:
+  - check every step's exit code, not just the text of the last line;
+  - refuse to start if the paths it will write have staged or untracked changes;
+  - on failure, restore only the files it wrote. Never `git clean` a shared source directory,
+    because another agent's untracked work may be in it;
+  - commit only the files it wrote.
 - **Cap compiler processes per host and runner.** The VC5 fan-out froze Blupi's host, and its cap
   is now six. DOS runners differ, so measure first. Workers do not start persistent services or
   leave processes running.

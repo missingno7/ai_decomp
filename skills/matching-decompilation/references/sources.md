@@ -30,7 +30,7 @@ ai_decomp root to check that they still resolve.
 | overkill | `overkill_recon@9377201` (GitHub, history at `b2ac268`) | DOS MZ, nested packers | TASM 1.0, TLINK 2.0 (reproducing) | Exact image and relocation set |
 | pop2 | `pop2_recon@e1a7ed4` | DOS MZ plus RTLink overlays | MSC 6.00 (reproducing), RTLink 6.10 fixture | Strict components |
 | pre2 | `pre2_recon@1bbd8f1` | DOS MZ | TASM 1.0 (reproducing), TLINK 2.0 (strong) | Exact image and relocation set. 5 file bytes differ in order |
-| rayman | `rayman_recon@26ec14d` | DOS PMODE/W PMW1 | Watcom 10.6 profile (reproducing), runtime 10.5/10.6 | About 1,000 strict functions |
+| rayman | `rayman_recon@48ad7a6` (earlier survey `26ec14d`) | DOS PMODE/W PMW1 | Watcom 10.6 profile (reproducing), runtime 10.5/10.6 | 1,091 strict of 1,511 recorded functions. No linked image yet |
 | sam | `sam_recon@b612621` | DOS MZ ×3, LZEXE 0.91 | TP 5.0 (identified), TASM 1.0 | Accepted with documented residue (object holes) |
 | simant | `simant_recon@4f5a320` | DOS MZ plus RTLink overlays | MSC 6.00AX (identified), MASM 5.10 | Strict TUs. Source build is semantically verified |
 | simantw | `simantw_recon@c030975` | Win16 NE | C 7.00 (reproducing), LINK 5.30 | 813 functions in a hybrid image with RAW debt |

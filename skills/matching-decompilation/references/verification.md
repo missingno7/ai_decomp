@@ -118,6 +118,19 @@ stub cross-check and a repacking test.
   read with a DWORD load (Hercules). One-past-end pointers need end-of-object evidence (Blupi).
 - When bodies are duplicated, require an expected address from callers or vtables, or refuse to
   decide.
+- **The strict gate checks that references agree with the bindings, not that the bindings are
+  true.** A wrong binding therefore certifies a wrong source. In one project a worker bound the
+  compiler's `IF@DSIN` to the address of the cosine entry. Every candidate calling `sin()` would
+  then verify against a `cos` call (`rayman`). Rules that follow:
+  - A binding proposed only because the candidate's own call lands there is circular. Require
+    evidence from somewhere else: a library member's public offset, a dispatcher or probe, another
+    caller, or a symbol file.
+  - Bindings for compiler- and runtime-generated names (`IF@*`, `__*`) need library or probe
+    evidence.
+  - When integrating, never silently drop or rename a proposed binding that collides with an
+    existing name at the same address. Compiler-generated names never appear in the source, so the
+    rename does nothing, and a later conflicting claim then merges without any conflict. Record an
+    alias or refuse.
 
 ## Regression protection
 

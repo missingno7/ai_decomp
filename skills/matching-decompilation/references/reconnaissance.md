@@ -92,6 +92,10 @@ Seeding from related source speeds up the start but does not finish the hard tai
 
 - Drafting untouched objects from a port's source gave 30 to 45% strict starts. Hard-tail targets
   gave 0 of 15 (`rayman`).
+- Calibrate any seeder or adapter on already-matched functions first. A 198-function positive
+  control (44% came back strict) exposed a rewrite bug before the tool was used on new code.
+  Recovering names that exist only in the port gave 0 new matches from 13 functions; that line
+  was stopped for poor return (`rayman`).
 - The same source in two DLLs of one game still differed by two immediates (`hercules`).
 
 ## 6. Record negative searches

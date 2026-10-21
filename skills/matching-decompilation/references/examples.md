@@ -105,7 +105,8 @@ Parallel workers are used only for disjoint TUs once the verifier exists, with o
 - **Turbo Pascal.**
   - Separate TP 5.0, 6.0, 6.01 and 7.0 by version-specific SYSTEM routines, not by common RTL
     routines.
-  - Run TPC under MS-DOS Player and BPC (DPMI) under DOSBox-X.
+  - Run TPC under MS-DOS Player. Run BPC there too, with `RTM.EXE` and `DPMI16BI.OVL` next to it,
+    and fall back to DOSBox-X only if that fails.
   - Reproduce unit order and typed-constant layout before matching bodies.
   - Use whole-image comparison early. Masked routine checks missed `Round`/`Trunc` and
     `Write`/`WriteLn` differences.

@@ -46,7 +46,7 @@ References: `cervii_recon@8390a56:docs/STATUS.md`, `m602_recon@eb542b7:docs/note
 | Statement form matters | TP 6.0 | `Round` versus `Trunc` and `Write` versus `WriteLn` change call sites | Verified. A masked probe missed these and the whole-image comparison caught them |
 | Integer width | TP 6.0 | 16-bit `word` arithmetic wraps before widening. Keep the original width instead of casting to `LongInt` early | Verified (Arabela) |
 | Calling convention | TP 5 / 6 / 7 | Far Pascal routines push arguments left to right and clean up with `RETF n`. Interface routines stay far. Same-segment helpers may use `PUSH CS; CALL near` | Verified |
-| BP7 unit packing | BP 7.0 `-CP` | The program body is followed by units in reverse `uses` order. Segments are about 16 KB (first fit) | Hypothesis. The committed note and a newer uncommitted unit map disagree. Re-probe it |
+| BP7 unit packing and DS order | BP 7.0 `-CP` (and `{$S n}`, default 16384) | Whole units packed first-fit into code segments of at most `n` bytes incl. the 2-byte self-segment-number header; units visited in reverse depth-first postorder of first-use dependencies (not the plain reverse `uses` list); only units of the same `$C` attribute class share a segment; no padding between units. DS: 16-byte prefix, then every unit's typed constants (incl. VMTs) in visitation order, then every unit's variables in the same order, independent of code placement. Some unit cuts are provably non-unique (byte-identical EXEs from different splits) | Verified by probes (`t602_recon@b112956:docs/notes/linker.md`) |
 | Unconstrained directives | TP 5.0 | `$A/$D/$E/$L/$N/$O/$V` often cannot be inferred because the compared instructions do not depend on them | Verified as "not inferable". Do not overstate them |
 
 ## Libraries and overlays
@@ -79,7 +79,11 @@ References: `cervii_recon@8390a56:docs/STATUS.md`, `m602_recon@eb542b7:docs/note
 ## Execution
 
 - TPC, TASM and BINOBJ run under MS-DOS Player.
-- **BPC needs DPMI.** Run it in DOSBox-X (about 0.9 s per compile; T602 `tools/bpc.py`).
+- **BPC 7.0 runs under MS-DOS Player** when `RTM.EXE` and `DPMI16BI.OVL` sit beside it (RTM supplies
+  the DPMI host): about 0.08 s per compile, byte-identical EXE/MAP/TPP to DOSBox-X (0.7-0.9 s), which
+  stays as fallback. TPP/OBJ embed the source time: round staged source mtimes to even seconds.
+  A run that prints only the RTM banner and produces no output must fall back
+  (`t602_recon@b112956:tools/bpc.py`, `C:\tools\dos-backends\REPORT.md`).
 - `-GD` produces a detailed MAP.
 - Use `-X` switch syntax from Git Bash.
 - Source encoding may matter: T602 still has an open CP852/Kamenický question.

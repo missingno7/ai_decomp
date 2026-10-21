@@ -62,6 +62,17 @@ is one such marker. Otherwise report "Watcom 10.x family".
 | `-ot` padding leaks the source buffer | 10.0 `-ot`, host-specific | Padding after a CONST literal that is not 4-byte aligned contains stale source-buffer bytes. Host, path and CRLF become part of the output | Verified narrow exception (two `kegg` units). Do not use it as a general technique |
 | `-oe` inlines | 10.6 | Inlines same-TU helpers. The project's profile excludes it | Measured negative (`rayman`) |
 | Intrinsic copies and CONST order | 10.6 `-oaxt` | `memcpy` becomes REP MOVS. A local aggregate image goes at the start of `_TEXT`. The order of first string use shifts CONST | Verified |
+| `-oa` caches globals | 10.6 `-oaxt -5r` | A global is kept in a register and written back at exit, after the return value is in EAX. Never add a manual write-back. `-oa` needs `-ot` (`-oxa` does not reproduce it) | Verified (`rayman` rand object) |
+| Signed byte loads | 10.6 `-5r` | `mov r,[x-3]; sar r,24` reads a plain `signed char`. The displacement is not another field. (The short form is `[x-2]; sar 16`, row above) | Verified |
+| Default packing and alignment | 10.6 | Structs pack to 1 byte with no `-zp`. File-scope initialized objects are naturally aligned (short 2, int 4, double 8). Bitfields are allocated LSB-first in `unsigned char` units. A bitfield read compiles differently from the equivalent mask arithmetic | Verified (`rayman`) |
+| Intrinsics need the headers | 10.6 `-oaxt` | `memcpy` from `<string.h>` becomes an inline `rep movsd` with an `F2` prefix. A hand-written prototype disables the intrinsic. `memset` stays a call. The runtime has no `memcpy_`/`strlen_` members | Verified |
+| Software floating point | 10.6 `-fpc` | Calls the CLIB `__FD*`/`__I4FD` helpers and MATH3R entries. `-fpi`/`-fpi87` emit x87 code plus `__CHP` | Verified (`rayman`) |
+| Return and parameter width | 10.6 `-5r` | The function's own return width is visible in its prologue and save set. A callee's prototype width changes how callers test the result (`test al` against `test eax`). Prototypes really did differ between original objects: one shared prototype header regressed between 3 and 143 strict functions | Verified across about 25 units. Copy the prototype from a strict caller in the same object |
+| Comparison operand order | 10.6 | Operands load in source order. `a < b` and `b > a` swap the loads and the branch condition | Verified |
+| Empty and identical functions | 10.6 | An empty function shares the aligned `ret` of the preceding one, so an unexplained no-op before `ret` can mean a missing empty function. Identical adjacent bodies merge into one address with a size-0 alias public. An empty same-TU callee disappears from its callers. A function can fall through into the next one | Verified (`rayman`) |
+| String literal pool | 10.6 | CONST holds literals in order of first appearance, with duplicates merged. A missing literal shows up as a CONST gap and points to a missing statement | Verified |
+| Options that do not matter | 10.6 `-oaxt -5r -fpc` | `-on/-oi/-ol/-om/-or/-oc/-ou` gave no strict gain in about 40 units. `-d1` changes nothing. `-d2` changes every function and gains nothing. `-j` loses one function. `-ei` changes nothing. Compilers 10.0, 10.5 and 10.6 give identical code; 10.0a is worse | Measured negatives (`rayman`; `-d1/-d2/-j/-ei` measured on 1,497 functions on 2026-10-21) |
+| Inline helpers (`#pragma aux`) | 10.6 game code, `rayman` | Five fixed-register sequences recur in 81 of 420 non-matching functions and in no strict one: ashr16 toward zero, an inclusive range check, sgn, fill and copy. They show constants routed through registers (`mov cl,1; sar ax,cl`, `xor ebx,ebx; cmp eax,ebx`), fixed jump distances, and materialized 1/0 results. With the helpers declared as `#pragma aux` holding the exact DOS sequences (for ashr16: `parm [ax] [cl] value [ax] modify exact [ax cx]`), 15 of the 80 affected NEAR functions became STRICT with 0 regressions. The advertised clobber list matters: it must reproduce the caller's reloads and spills, even when the code physically writes less | Verified (`rayman_recon@a57e9e2:src/include/inline_helpers.h`; the project accepts them as evidence-gated ORIGINAL_INLINE). See the inline-helper method in `../matching-loop.md` |
 
 ## Formats
 
@@ -88,6 +99,12 @@ is one such marker. Otherwise report "Watcom 10.x family".
 ## Execution
 
 - Use the NT-hosted `BINNT` loader stubs, which load the `BINB`/`BINW` payloads natively.
+- **Keep paths short.** The 10.6 `BINNT\WCC386.EXE` loader crashed with a register dump when the
+  source and working directory were about 150 characters long. The same source compiled from a
+  50-character path, and the first, shorter unit compiled even from the long path. Use a short
+  scratch root (measured 2026-10-21).
+- Compiling all 121 Rayman units takes about 4 s. Compiler time is negligible; reasoning time
+  dominates.
 - WLINK has a native NT executable.
 - DOS/4GW-hosted tools fail silently in MS-DOS Player. DOSBox-X is the independent check host:
   Kegg confirmed native and DOSBox-X objects match on 30 C objects × 3 flag sets.

@@ -35,6 +35,29 @@ Target order that has worked:
 
 Seeding from related source speeds up the start. It does not finish the hard tail.
 
+## Check outside causes before shaping the body
+
+Many function mismatches are not caused by the function. Check these cheap external causes first.
+In one Watcom project they covered about 60 units, and one function took about 40 failed body
+variants before its real cause was found (`rayman`).
+
+1. **Layout.** The code bytes are equal and only intra-object call, jump-table or self references
+   fail. Fix the neighbour instead: an earlier function's size, a missing (often empty) function,
+   a switch table, a shared `ret`.
+2. **Prototype.** The difference is on the caller side (`test al` against `test eax`, an extra
+   `movsx`, a wrong argument register or count). Fix the callee's prototype *as this object
+   declares it*. Original objects can disagree on a helper's prototype, so take it from a strict
+   caller in the same object, not from a shared header.
+3. **Binding.** A global or field reference differs. Check the symbol's true start and type, and
+   the addend convention. A `-2` or `-3` displacement can be a load idiom, not another field.
+4. **Port additions.** Size or calls differ a lot. Remove debug code, clamps, guards and masks
+   that a port or reference decompilation added, and restore calls that only the original makes.
+
+Sort the remaining work into logic gaps (calls, globals, fields or constants differ) and pure shape
+gaps before assigning it. One structural census showed that "same calls, globals, fields and
+constants" meant a shape-only fix 93% of the time, while its "different" verdict was right only
+55–63% of the time. Confirm that verdict in the disassembly (`rayman`).
+
 ## Classify the residue
 
 Use this table as a guide. Every mechanism listed here is compiler-specific: check the compiler file
@@ -116,6 +139,25 @@ The fix then is a profile, toolchain or ABI change, not source edits:
 
 Always re-run the accepted controls after a profile change.
 
+**Mine for inline helpers.** Collect fixup-free byte windows (12–20 bytes) from the oracle. Find
+those that recur in many functions and occur **only** in non-matching ones. Such a window is
+probably an original inline helper (a macro, Watcom `#pragma aux`, or inline asm) that the current
+C cannot express. Signs:
+
+- the same registers and jump distances at every site;
+- constants routed through registers instead of immediates (`mov cl,1; sar ax,cl`, or
+  `xor ebx,ebx; cmp eax,ebx`);
+- 1/0 results materialized and then tested.
+
+To test it, define the helper with the exact original sequence and its register contract, and check
+whether the *surrounding* allocation now matches as well. That includes spills and reloads caused
+by the helper's clobber list. In one project this turned a parked "unexpressible idiom" family of
+81 functions into one hypothesis. The first rollout made 15 of them strict with no regressions
+(`rayman`, see `compilers/watcom.md`).
+
+Whether inline helpers are acceptable source is a project decision. Gate it on evidence, like
+hand-written assembly.
+
 ## Stalls: diagnose, then decide
 
 First name the obstacle category:
@@ -134,6 +176,9 @@ Signs that you are grinding, not working:
 - Mechanical transform floods. Blood II applied 3,682 transforms and got 37 improvements and zero
   strict functions.
 - Seeding the hard tail. Rayman's PS1 seeding gave 0 of 15.
+- Permutation grids. Exhaustive declaration-order sweeps (24 to 720 orders on about 20 Watcom
+  functions) succeeded about twice. Forbid grids explicitly in worker briefs: one wave still ran
+  one, and its gain came from an ordinary rule.
 - Proposer automation without promotions. DuckTales Amiga's local LLM produced zero promotions.
 - Deep research with no target closure. ai_decomp's 2026-09 "breakthrough" GCC pass-state study
   produced zero strict matches.
