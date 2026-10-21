@@ -1,0 +1,214 @@
+# The matching loop
+
+## One iteration
+
+1. **Pick a target with a known extent.** Use symbols, DWARF, a MAP, call-graph roots or verified
+   boundaries. Heuristic censuses (prologue scans, padding splits) only rank candidates.
+2. **Gather the context.** You need:
+   - disassembly with relocation targets;
+   - callers and callees, with how each call is lowered (near or far, push cs);
+   - data references and their extents;
+   - the TU neighbours and their order;
+   - any symbols, types and DWARF locations;
+   - rules already known for this compiler (`compilers/*.md`, project knowledge base);
+   - variants already tried, deduplicated by output hash.
+3. **State a hypothesis and its predicted byte effect.** For example: "declaring `length` before
+   `sum` moves the `lea` operand into ESI". Add the falsifier.
+4. **Compile in the real context.** That means the full TU with genuine declarations and include
+   order, and the pinned profile for that module. Isolated compiles are fast, but they can change
+   compiler state (GCC `DECL_UID`, VC5 symbol IDs). Confirm in the full TU before you trust a
+   result.
+5. **Compare strictly, then classify the residue** (table below). Hash the produced object.
+   Identical object hashes mean the variants are equivalent for this compiler.
+6. **Record it.** Write the outcome, the hash, any new rule, and any negative result with its
+   context.
+7. **Promote through the gate.** Use a fresh build with peer regression checks and one writer.
+
+Target order that has worked:
+
+1. Library and runtime members, by identification rather than rewriting.
+2. Relocation-free leaf functions. Hercules grew from 44 to 113 strict functions this way.
+3. Complete TU clusters, because compiler context and private data couple the functions in them
+   (Blood II changed from function-sized to region/TU ownership after one day).
+4. Data ownership.
+5. The link and the packer.
+
+Seeding from related source speeds up the start. It does not finish the hard tail.
+
+## Classify the residue
+
+Use this table as a guide. Every mechanism listed here is compiler-specific: check the compiler file
+before you act on it.
+
+| Symptom | Common causes (compiler examples) | First discriminating experiment |
+|---|---|---|
+| Length or instruction mix differs a lot | Wrong compiler, version, model or flags. Wrong semantics, types or widths | Compile an accepted control under the same profile. Change one flag on one axis |
+| Same instructions, different registers | Allocator inputs: use counts and loop weight (TC 2.0/TC++ SI then DI; MSC7 two-word limit), declaration order (MSC 6 register locals), `register` keyword, value lifetime, expression identity (VC5 C2 webs), TU context | One declaration-order or lifetime change with a predicted register. Then check TU context |
+| Same code, different stack offsets | Local layout: MSC 5.10 orders BP homes by a name hash. Aggregates keep their full extent (MSC7). Block scope and frame reuse (VC5). EH state | Rename or rescope one local and predict the new offset |
+| Operands of a commutative operation swapped | Declaration or extern order (MSC7). Symbol and expression IDs from earlier code (VC5). C versus C++ front end (VC5 SIB base) | Restore genuine header/include order. Try the other front end |
+| Branch polarity, layout or tails | CFG shape: else-if against separate ifs, shared tails (TC `-Z`, MSC `/Os`), switch table thresholds, boolean lowering | Respell the control flow with the same semantics. Check the switch density threshold |
+| `push cs; call near` against `call far` | The callee is defined in the same TU (MSC, TC, TP) | Settle TU membership and definition order |
+| A NOP or alignment byte missing or extra | Per-function padding (MSC 5.10 `/O` pads odd functions; `/Os` does not). Linker fill against compiler fill | Check the profile per module. Count padding as part of the extent |
+| Final `add sp,N` missing | MSC 5.x without `/Zd` or `/Zi` | Recompile with `/Zd` |
+| Data, BSS or literal offsets wrong | Definition order, literal pool order, BSS ordered by name hash (TC 2.0, TC++ 1.00, Watcom 10.x, MSC 5.10 statics), TP unit order | Rename or reorder against the known hash. Keep neutral storage names until it is solved |
+| Code exact but relocation order wrong | LEDATA cut points (MSC `/Zi`, Watcom limits), assembler choice (MASM against TASM), module order, linker grouping | Parse the OMF records and change the record-splitting factor |
+| An untouched function changes when its neighbours change | TU context: GCC 4.4.1 `DECL_UID` and peephole scratch state, VC5 TU-wide symbol IDs, MSC 5.10 symbol-table pressure, TC inline-asm whole-TU restart | Hold the body fixed and change one real predecessor declaration. Compare all peers |
+
+## Patterns seen with several compilers
+
+Each of these was discovered independently with more than one toolchain. The details are
+compiler-specific; see the compiler files.
+
+- **Storage order is often a hash of the identifier, not declaration order.**
+  - Turbo C 2.0 and Turbo C++ 1.00 `_BSS`, with different formulas.
+  - Watcom 10.x `_BSS` (`hashpjw % 241`).
+  - MSC 5.10 BP homes and static flush order.
+
+  Renaming a variable can move data. Keep neutral storage names until the hash is solved, and add
+  readable aliases with macros.
+- **Debug and listing switches change code or object records even with no debug info shipped.**
+  - MSC 5.x `/Zd` keeps the final stack cleanup.
+  - MSC 6 `/Zi` splits LEDATA, which changes relocation order.
+  - Watcom `-d2` changes argument pushes.
+
+  Include these switches in profile probes.
+- **The build environment is an input.**
+  - MSC 5.10 near-heap pressure depends on the pass path and `TEMP`.
+  - Watcom `-ot` padding contains the source buffer.
+  - TP 5 object holes contain buffer contents.
+  - VC5 `__FILE__` embeds the source path.
+
+  Pin paths, environment, line endings and host.
+- **Full-TU context changes unchanged functions,** through different mechanisms:
+  - GCC `DECL_UID` and peephole state;
+  - VC5 symbol IDs;
+  - MSC 6 same-file near calls and 5.10 symbol pressure;
+  - Turbo C definition order and the inline-asm restart.
+
+  Reconstruct real TUs early and accept functions only in their TU.
+- **The relocation or fixup order belongs to a specific tool.** It is set by compiler record cuts,
+  the assembler's direction, the linker's grouping and the packer's partitioning. Model each
+  separately, and treat oracle-derived order as diagnostic only.
+- **Runtime library members are shared across releases.** They identify the family, not the
+  release.
+
+**Lower byte-difference counts do not mean you are closer.** Track which mismatch dimensions
+changed. A "better" variant can lose anchors or neighbour matches. Stunts' camera variant kept a
+six-byte gap. Icy draw variants lost neighbours.
+
+## Local cause or global cause
+
+Suspect a global cause when you see any of these:
+
+- the same residue in many unrelated functions;
+- a rule that held on accepted controls stops holding;
+- a whole module never matches.
+
+The fix then is a profile, toolchain or ABI change, not source edits:
+
+- Grand Prix `/Zd`: nine blocked functions promoted.
+- SimAnt MSC 6.00AX: three over-budget modules compiled.
+- Stunts `seg007` under MSC 6.00 non-A.
+- Blood II renderers under Intel C 3.0 instead of VC5.
+- Kegg TASM 3.1: MASM changed fixup order.
+- Dave TASM 2.0 single-pass.
+- Duke and Dave neutral BSS storage names.
+
+Always re-run the accepted controls after a profile change.
+
+## Stalls: diagnose, then decide
+
+First name the obstacle category:
+
+| Category | Signs | Typical way out |
+|---|---|---|
+| The original program | Hand assembly, a custom ABI, a missing compiler release (Aztec 3.4x signed-byte returns), stale buffer bytes in output | Assembly source, certificate, or documented residue |
+| Incomplete evidence | Unknown TU members, types, data owners, flags, header set | Go back to reconnaissance: DWARF, related source, data and caller analysis |
+| The historical compiler | Context and allocator effects that do not respond to local edits | Context experiments, then compiler-internals instrumentation |
+| Our own infrastructure | Wrong coordinates, verifier or binding model too weak, stale receipts, process overhead | Fix the tool. Capability stalls are common: Stunts code was understood but its fixups and data were not bindable yet |
+
+Signs that you are grinding, not working:
+
+- Repeated object hashes. Hercules found 60 attempt objects collapsed to 19 outputs. PoP2 ran a
+  277-trial family without the predicted spill.
+- Mechanical transform floods. Blood II applied 3,682 transforms and got 37 improvements and zero
+  strict functions.
+- Seeding the hard tail. Rayman's PS1 seeding gave 0 of 15.
+- Proposer automation without promotions. DuckTales Amiga's local LLM produced zero promotions.
+- Deep research with no target closure. ai_decomp's 2026-09 "breakthrough" GCC pass-state study
+  produced zero strict matches.
+
+What then:
+
+- Stop the family when its outputs repeat without new evidence. Icy Tower switches hypothesis family
+  after about ten stagnant rounds and keeps working. Reopen a closed family only with a new
+  discriminator.
+- Move up the evidence ladder:
+  1. expression;
+  2. declarations, types and lifetime;
+  3. TU context and genuine includes;
+  4. per-module flags;
+  5. compiler release;
+  6. ABI or model;
+  7. data ownership and linker;
+  8. compiler internals.
+- **Instrument the compiler only after the cause is narrowed.** It has worked several ways:
+  - SimAnt Win16 ran the C7 allocator under Unicorn and checked it on 406 of 406 admitted sources.
+  - Blupi traced C1/C2 symbol IDs (60 of 60 predictions held) and closed two functions.
+  - Icy Tower used GCC dumps to locate the pass where two calls merge.
+
+  It can also explain a residue without closing it. Blupi's allocator model left two functions
+  open. Time-box this work.
+- Choose a truthful boundary when the remaining cost is not worth it:
+  - EQUIVALENT certificates (Icy Tower 2 functions, Blupi 2).
+  - Explicit residue (Secret Agent object holes).
+  - RAW debt in a hybrid image.
+  - A changed mission. SimAnt Win16 stopped grinding when 81% of the open bytes turned out to be
+    shared with DOS or obsolete.
+
+## Natural and steered source
+
+Source is natural when it reflects plausible original code. It is steered when it exists only to
+push the compiler: a dead guard, a dummy declaration, a padding declaration, or an order chosen to
+hit a hash.
+
+- Prefer genuine evidence: real headers and include order, DWARF scopes, source from related
+  projects.
+- Blood II and Blupi treat synthetic declaration-count filler as diagnostic only and forbid
+  keeping it.
+- If a steered construct stays in canonical source, label it (SimAnt Win16 uses EXACT_STEERED;
+  Icy Tower records dead-guard steering in `evidence/observations.json`). Do not count it as
+  recovered original source.
+- Dead stores and no-code wrappers usually disappear before allocation (VC5 C2). They are a weak
+  lever anyway.
+
+## Recording rules and negatives
+
+A reusable rule needs:
+
+- the exact context (tool build, flags, model);
+- the trigger;
+- the predicted machine-code effect;
+- its status (verified on accepted code, supported by probes, or hypothesis);
+- the evidence: one accepted function plus a minimal control;
+- counterexamples;
+- a reference.
+
+Rules from another project start as hypotheses. The Blood II rules transferred to Hercules and
+Blupi had to be re-validated, and some failed.
+
+A negative needs the hypothesis, the context, the result and a limit, for example "28 probes, not
+exhaustive". Keep both in one project file or knowledge base, such as Blupi's `msvc5kb/` or Stunts'
+`docs/msc510-codegen.md`. Do not keep a log per attempt.
+
+## External tools (optional)
+
+- `objdiff` and `asm-differ` give rich object and assembly diffs.
+- `decomp-permuter` runs mechanical local search.
+- `m2c` drafts matching-aware C.
+- `decomp.me` is a shared compiler bench.
+- `reccmp` covers old MSVC and PDB layouts.
+- Ghidra is under `C:\tools`.
+
+Most of these assume ELF or COFF. Their OMF and segmented-x86 support is limited. They are
+helpers. The project's strict verifier is the authority.

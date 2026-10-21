@@ -1,22 +1,21 @@
 # Working in ai_decomp
 
-Read `README.md`, `docs/provenance.md`, and `knowledge/principles.md` first.
-This workspace is a cumulative research memory and small analysis-tool layer.
+This repository holds one product: the `matching-decompilation` Agent Skill and its references.
+Read `README.md` first.
 
-- Discover reconstruction sources as siblings of this repository. During
-  knowledge extraction, treat them as read-only: even a probe or report refresh
-  can write build/state files. Owning-project work belongs in its own task.
-- Preserve PROJECT FACT, CROSS-PROJECT PATTERN, WORKING HYPOTHESIS and GENERIC
-  METHOD distinctions. Name the exact compiler/context and scope negatives.
-- Pin source paths to immutable commits or inspected working-tree hashes.
-  Never silently refresh a hash while retaining an old claim. A missing live
-  artifact is an evidence-retention limitation, not permission to invent it.
-- Edit authored `research/<project>/records.json` and dossiers, then regenerate
-  catalogs with `python tools/build_catalogs.py`. Update synthesis separately.
-- Keep assets, original bytes/source, historical tools and SDKs out. Review
-  licensing and dependencies before copying upstream code; current tools here
-  are original metadata-only implementations.
-- Validate with `python -m unittest discover -s tests`,
-  `python tools/check_workspace.py` and `python tools/provenance_check.py`.
-  Distinguish test failures from expected drift in active-source snapshots.
-  These checks never establish a new compiler or reconstruction result.
+- **Keep the skill small and decision-oriented.** `SKILL.md` stays short (under 500 lines; today
+  about 100). Detail goes in one focused reference file that is loaded only when relevant. Before
+  adding text, ask whether it changes what an agent would do. If not, leave it out.
+- **Organize by technical problem and toolchain, not by project.** Project keys and
+  `repo@commit:path` references are provenance. Never make them required reading.
+- **Scope every compiler or linker rule** to its exact toolchain and context. Give its status and a
+  counterexample when one exists. Rules from another project are hypotheses until re-validated.
+- **Replace, do not accumulate.** When new evidence changes a recommendation, rewrite the active
+  guidance and leave the history to git. Do not add `archive/` or `legacy/` directories, catalogs,
+  databases or generated summaries.
+- **Reconstruction repositories are read-only evidence.** Never edit them or run their scripts from
+  here. Even a "report refresh" can write state. Pin evidence to commits that you inspected. A
+  dirty worktree is not a commit, so say so instead of citing it.
+- **Validate:** `python tools/check_skill.py` and `python -m unittest discover -s tests`. If
+  available, also run the reference validator: `agentskills validate skills/matching-decompilation`
+  from the `skills-ref` package.
