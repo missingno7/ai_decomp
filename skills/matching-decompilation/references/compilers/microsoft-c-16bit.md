@@ -1,7 +1,7 @@
 # Microsoft C 5.x / 6.x / 7.0, QuickC, MS LINK, EXEPACK, RTLink (DOS and Win16)
 
 Provenance keys (see `../sources.md`): `stunts` (MSC 5.10 medium plus one MSC 6.00 TU), `gp` (MSC
-5.00/5.10), `dostales` (MSC 5.10), `pop2` (MSC 6.00, RTLink), `simant` (MSC 6.00A/6.00AX large,
+5.00/5.10), `dostales` (MSC 5.10), `pop2` (v1.1, MSC 6.00A, RTLink), `simant` (MSC 6.00A/6.00AX large,
 RTLink), `simantw` (C 7.00 Win16 NE, LINK 5.30).
 
 Tools in `C:\tools`:
@@ -93,8 +93,9 @@ declaration order and `register` hints often change nothing (`simantw`). Its bas
   tables as LINK debt until they are reproduced.
 - **RTLink/Plus.**
   - **How to recognize it.** An MZ root whose declared length ends before the physical end of file.
-    The root contains `Internal error in .RTLink(R)/Plus run-time code.` The overlays are appended
-    after the root and are not compressed.
+    The root contains `Internal error in .RTLink(R)/Plus run-time code.` Read the manager's flags
+    for each overlay. In PoP2 v1.1, bit 0x20 selects expansion for overlays 2–15. Overlay 16 is
+    stored and 17 contains preloaded data. The relocation tables refer to expanded positions.
   - **Locate the descriptor table from the original manager code, not by scanning.** The table is
     inside the root and holds N records of 18 bytes. Each record is `<HHHBBHHHHH>`: link segment,
     filename-record pointer, relocation position (paragraphs), high byte of the relocation
@@ -102,19 +103,23 @@ declaration order and `register` hints often change nothing (`simantw`). Its bas
     file size (paragraphs).
   - **Where each overlay's data sits.** Its relocation block starts at
     `(pos + hi*65536) * 16`. Each relocation is 4 bytes (`<HH>` offset, segment). The block is
-    padded to `ceil(n/4)*16` bytes, and the code follows it, `filesize*16` bytes long.
-  - **Relocation sites.** Each site is at `(rseg - link_segment)*16 + roff` within the code.
-  - **Memory size versus file size.** The memory size can exceed the file size; the remainder is
-    cleared at load time.
+    padded to `ceil(n/4)*16` bytes. The last descriptor field gives the payload's file extent
+    in paragraphs. Check the physical last paragraph separately for a short file tail.
+  - **Relocation sites.** Apply `(rseg - link_segment)*16 + roff` in the memory image.
+    For compressed overlays, verify the expanded length and relocation bounds. Inferring
+    zero fill from the difference between stored and memory sizes would lose code
+    (`pop2_recon@527792b:docs/rtlink.md`).
   - **Version.** RTLink 6.10's `OVLMGR.INC` uses this 18-byte layout. The 4.00 structure is
     16 bytes.
-  - **Relocation order.** A controlled RTLink 6.10 fixture groups relocations by target symbol and
-    keeps raw FIXUPP order within each group. That reproduces the observed behaviour; it does not
-    identify the linker that built the game. Layout status: verified on one game, with all overlay
-    extents meeting exactly (`pop2_recon@e1a7ed4:docs/rtlink.md`).
-- **Natural link versus oracle-ordered link.** LINK 3.65 plus EXEPACK can equal the whole Stunts
-  file only when given oracle-derived order. The natural-order build reproduces 2,023 of 2,588
-  relocation positions.
+  - **Relocation order.** In RTLink/Plus 6.10 probes, group within each output segment by
+    target symbol **and field kind**. A base16 and a pointer32 reference to the same symbol
+    form separate groups. Keep FIXUPP traversal order within a group. Between-group order
+    depends on link context, including symbol IDs. A useful control has both field kinds
+    referring to one symbol (`pop2_recon@527792b:evidence/rtlink-probe/bucket-order/rule.md`,
+    `pop2_recon@527792b:docs/codegen-rules.md`).
+- **Natural link versus oracle-ordered link.** In Stunts, the oracle-ordered build proves the
+  hybrid image. The separate LINK 3.65 experiment retains an ordered-relocation discrepancy
+  (`stunts_recon@76b6bfc:docs/freeze.md`).
 
 ## Execution
 

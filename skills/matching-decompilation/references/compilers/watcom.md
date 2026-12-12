@@ -1,42 +1,40 @@
 # Watcom C/C++ 10.x (DOS/4GW LE, PMODE/W)
 
-**Scope:** every rule here was verified on 32-bit DOS-extender targets (LE and PMW1). **No local
-project has matched a Watcom-built Win32 PE yet.**
+## Select the target first
 
-How to recognize a Watcom PE: `BEGTEXT`/`DGROUP` sections, a `WATCOM C/C++32 Run-Time system`
-banner, and a WLINK 2.x linker-version field (seen in an unmatched 1996 Win32 game, `cyberstorm`).
+| Target | Tested context | First discriminator |
+|---|---|---|
+| DOS/4GW LE (`kegg`) | Watcom 10.0 GA, `-3s` | Check stack arguments and WLINK page/fixup tables |
+| PMODE/W PMW1 (`rayman`) | Watcom 10.6, `wcc386 -zq -oaxt -s -5r -fpc` | Check register calls and separate WLINK's LE output from PMWLITE packing |
+| Win32 PE (`cyberstorm`) | Watcom 10.6, `wpp386 -4s -s -bm`, per-module optimizations | Check stack calls, function alignment and switch-table placement |
 
-For a Watcom PE target, take only the methods from this file:
+Use the pinned tool inventories for each target. See `kegg_recon@2f0a659:toolchain/toolchain.json`,
+`rayman_recon@d94c233:docs/STATUS.md` and `cyberstorm_recon@bb477ed:config/toolchain.json`.
 
-- runtime-member identification;
-- one-axis flag probes;
-- fixup-order and LEDATA study;
-- testing name-hash BSS order *as a hypothesis*.
+## Win32 PE controls
 
-Do not carry over the ABI flags, the LE and PMW1 rules, or the runners. Win32 Watcom tools are
-native NT executables. Record the first verified Win32 rules here.
+These observations apply to the 1.10A executable. Verify the compiler of companion DLLs
+independently. The 10.6 runtime identification rests on 17 release-specific CLIB3S members.
+The tested 10.5 compiler could reproduce the same function and both linkers wrote 2.18.
+Keep the compiler version labelled reproducing (`cyberstorm_recon@bb477ed:docs/toolchain.md`).
 
-Provenance keys (see `../sources.md`):
+| Trigger | Discriminating test | Evidence and limits |
+|---|---|---|
+| 16-byte function alignment versus adjacent functions | Compare the base profile above with `-oxt` added. Try a whole TU | Verified on aligned timer and unaligned input controls. Adjacent modules can share a boundary with no visible fill |
+| One TU benefits from `-bm` or `-oe` | Compare every peer and the out-of-line copies of inlined functions | `-bm` helped menu and was neutral in 25 other TUs. `-ox` alone missed same-TU inlining. Adding `-oe` helped some modules and hurt others |
+| A byte test suggests C in a file named `.c` | Compile both a bare truth test and explicit comparison to zero using C and C++ | In tested C++ cases the explicit test widened and the bare test stayed byte-sized. A byte test alone cannot identify the front end |
+| A switch changes with predecessor size | Check the table address modulo four and follow the reader. Compare table targets and any separate word keys | Observed leading tables with plain and plain plus `-oe`, trailing tables with `-oxt`. Changing an external key alone must fail verification |
 
-- `kegg`: Watcom 10.0 GA, `-3s`. Full image from one WLINK run.
-- `rayman`: Watcom 10.6 tested profile, `-5r`, PMODE/W PMW1.
+See `cyberstorm_recon@bb477ed:docs/codegen_rules.md` and
+`cyberstorm_recon@bb477ed:docs/verification.md`. These PE results do not establish DOS ABI,
+linker layout or runner behavior.
 
-Tools in `C:\tools`: `watcom-9.5b`, `watcom-10.0`, `watcom-10.0a`, `watcom-10.0-le94`,
-`watcom-10.5`, `watcom-10.5-pck`, `watcom-10.6`, `pmodew-1.33`. The 2026-09-28
-`C:\tools\CATALOG.md` predates them and still says "Watcom not obtained". Their hashes and
-provenance are pinned in the projects that use them (`kegg_recon@2f0a659:toolchain/toolchain.json`,
-and `rayman`'s `config/toolchain.json`). Verify against those before use.
+## DOS extender controls
 
-**Runtime release decision rule.** Name a release only when version-unique runtime members, the
-stub or the extender version match. The DOS/4GW banner version (1.95 for 10.0 GA, 1.97 for 10.0a)
-is one such marker. Otherwise report "Watcom 10.x family".
-
-## Identification
-
-- **The runtime library gives the release.**
-  - Rayman v1.12's CLIB3R is 10.5 (112 exact members, 10 unique to 10.5); v1.21's is 10.6.
-  - Kegg's runtime, `wstub` and DOS/4GW 1.95 match 10.0 GA. 10.0a ships DOS/4GW 1.97, and 9.5b is
-    excluded.
+- Identify the runtime, extender and game compiler separately. Rayman v1.12's CLIB3R
+  matches 10.5 (112 exact members, 10 unique in the comparison). The v1.21 library matches
+  10.6. Kegg's runtime, `wstub` and DOS/4GW 1.95 agree with 10.0 GA. A banner alone
+  identifies only the component that supplied it.
 - **The game compiler release is often undecidable.** 10.0, 10.5 and 10.6 matched all tested
   Rayman code. Kegg's 10.0 and 10.0a controls are identical. Report the release as "strong" or
   "unknown", not as proven.
@@ -71,8 +69,8 @@ is one such marker. Otherwise report "Watcom 10.x family".
 | Comparison operand order | 10.6 | Operands load in source order. `a < b` and `b > a` swap the loads and the branch condition | Verified |
 | Empty and identical functions | 10.6 | An empty function shares the aligned `ret` of the preceding one, so an unexplained no-op before `ret` can mean a missing empty function. Identical adjacent bodies merge into one address with a size-0 alias public. An empty same-TU callee disappears from its callers. A function can fall through into the next one | Verified (`rayman`) |
 | String literal pool | 10.6 | CONST holds literals in order of first appearance, with duplicates merged. A missing literal shows up as a CONST gap and points to a missing statement | Verified |
-| Options that do not matter | 10.6 `-oaxt -5r -fpc` | `-on/-oi/-ol/-om/-or/-oc/-ou` gave no strict gain in about 40 units. `-d1` changes nothing. `-d2` changes every function and gains nothing. `-j` loses one function. `-ei` changes nothing. Compilers 10.0, 10.5 and 10.6 give identical code; 10.0a is worse | Measured negatives (`rayman`; `-d1/-d2/-j/-ei` measured on 1,497 functions on 2026-10-21) |
-| Inline helpers (`#pragma aux`) | 10.6 game code, `rayman` | Five fixed-register sequences recur in 81 of 420 non-matching functions and in no strict one: ashr16 toward zero, an inclusive range check, sgn, fill and copy. They show constants routed through registers (`mov cl,1; sar ax,cl`, `xor ebx,ebx; cmp eax,ebx`), fixed jump distances, and materialized 1/0 results. With the helpers declared as `#pragma aux` holding the exact DOS sequences (for ashr16: `parm [ax] [cl] value [ax] modify exact [ax cx]`), 15 of the 80 affected NEAR functions became STRICT with 0 regressions. The advertised clobber list matters: it must reproduce the caller's reloads and spills, even when the code physically writes less | Verified (`rayman_recon@a57e9e2:src/include/inline_helpers.h`; the project accepts them as evidence-gated ORIGINAL_INLINE). See the inline-helper method in `../matching-loop.md` |
+| Option probes on a fixed sample | 10.6 `-oaxt -5r -fpc` | `-on/-oi/-ol/-om/-or/-oc/-ou` gave no strict gain in about 40 units. `-d1` changes nothing. `-d2` changes every function and gains nothing. `-j` loses one function. `-ei` changes nothing. Compilers 10.0, 10.5 and 10.6 give identical code; 10.0a is worse | Measured negatives (`rayman`; `-d1/-d2/-j/-ei` measured on 1,497 functions on 2026-10-21) |
+| Inline helpers (`#pragma aux`) | 10.6 game code, `rayman` | Look for recurring shift, range-check, sign and copy sequences with the same register contract. Test the surrounding spills and reloads at a separate call site. The clobbers advertised to the compiler can differ from registers physically written. | Project-specific ORIGINAL_INLINE evidence in `rayman_recon@d94c233:src/include/inline_helpers.h`. Check the receiving project's assembly policy before using this technique. |
 
 ## Formats
 
@@ -86,13 +84,18 @@ is one such marker. Otherwise report "Watcom 10.x family".
   - Fixup records are per page. They are indexed through the fixup page table, which has one more
     entry than there are pages.
   - The MZ stub's own relocations are separate from the LE fixups.
-  - A 200-line pure parser is enough (`kegg_recon@2f0a659:tools/le.py`).
+  - See the LE checks in [tool selection](../reuse.md#le-and-dos4gw-runners).
 - **Kegg's LE.** An MZ stub followed by an LE header. Three objects: USE32 code, USE16 IRQ templates,
   and data/BSS/stack. Page and fixup tables. Use object:offset coordinates. WLINK drops
   `$$SYMBOLS`/`$$TYPES` unless `debug` is given.
-- **Rayman's PMODE/W PMW1.** A compressed object payload. Third-party unpackers disagree in three
-  places; port the official PMODE/W `DECODE.ASM`. Repacking it (and the WLINK object order) is a
-  separate, still-open stage. Do not apply LE page-table assumptions to it.
+- **PMODE/W PMW1.** With WLINK 10.6 `system pmodew`, inspect the intermediate LE first.
+  In small probes the first DATA-class segment declaration fixed the relative order of
+  `_DATA`, CONST and CONST2 even when DGROUP listed them differently. Vary that declaration
+  before introducing linker order directives.
+- **Test encoding separately.** PMWLITE 1.22 `/C4` with the shipped stub reproduced all 428,743
+  bytes from decoded objects and ordered fixups. Levels 0–3 decoded identically but encoded
+  different bytes. Preserve duplicate page-crossing records. A successful repack leaves the
+  source-built image to verify (`rayman_recon@d94c233:docs/LINK.md`).
 - **Function files are scratch, not the end state.** Kegg's real TUs with data ownership cut raw
   debt from 55 KB to 0, and 5,000 lines of facades were deleted.
 
@@ -103,8 +106,6 @@ is one such marker. Otherwise report "Watcom 10.x family".
   source and working directory were about 150 characters long. The same source compiled from a
   50-character path, and the first, shorter unit compiled even from the long path. Use a short
   scratch root (measured 2026-10-21).
-- Compiling all 121 Rayman units takes about 4 s. Compiler time is negligible; reasoning time
-  dominates.
 - WLINK has a native NT executable.
 - DOS/4GW-hosted tools fail silently in MS-DOS Player. DOSBox-X is the independent check host:
   Kegg confirmed native and DOSBox-X objects match on 30 C objects × 3 flag sets.

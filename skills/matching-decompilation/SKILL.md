@@ -9,9 +9,8 @@ Goal: readable source that the historical toolchain turns back into the original
 prove that result against an immutable oracle, not estimate it.
 
 **Precedence:** the target repository's `AGENTS.md` and docs, and any limits in your task (allowed
-paths, read-only rules, no execution), override this skill. This skill gives
-defaults and knowledge from about 25 local projects (2026-09 to 2026-10). Each compiler rule in it is
-a fact about the stated toolchain and context only. Test it on your target before you rely on it.
+paths, read-only rules, no execution), override this skill. Use the pinned evidence in `references/sources.md` to check a claim.
+Compiler observations apply to the stated toolchain and context. Revalidate them on your target.
 
 Guiding order: **evidence first, historical toolchain second, strict oracle before scaling, and
 reconstruct only what really needs reconstructing.**
@@ -38,13 +37,12 @@ reconstruct only what really needs reconstructing.**
 
 1. **The original binaries are immutable.** Hash every oracle input and keep the files out of Git. Work
    on copies. Never derive expected bytes from a candidate.
-2. **Strict means strict.** A strict match has every byte of the complete extent, including padding,
-   equal. Every relocation or fixup is bound to an independently proven target. Placement is
-   unambiguous. Masked, normalized, aligned, similar, prefix, region and "only relocations differ"
-   results are diagnostics. They never count toward strict proof.
-3. **Name the proof level.** "Function", "object/TU", "hybrid image", "natural link" and "full file"
-   are different claims (see `references/verification.md`). Behavioural equivalence is a separate
-   certificate and never counts as a byte match.
+2. **Define the extent before comparing.** Prove the target identity and ownership of its bytes.
+   Require every byte in scope to agree, including owned padding and independently resolved
+   fixups. Report unknown bindings and excluded ranges. Masked similarity is diagnostic only.
+3. **Name the proof level.** Function bytes, relative placement, whole sections, complete objects,
+   source link closure and final file identity require separate checks. A behavioural certificate
+   is limited to its assumptions and coverage. See `references/verification.md`.
 4. **No fabricated equality.** Do not copy original machine code into source, use `db`/`inline`
    byte blobs for compiled code, patch binaries after the build, `INCBIN` the oracle, trim output to
    the oracle's length, or feed oracle-derived ordering to the linker as proof. Hand-written assembly
@@ -57,20 +55,26 @@ reconstruct only what really needs reconstructing.**
 6. **Acceptance is fresh and protective.** Build fresh with no cached objects. Re-prove every
    previously accepted match. Keep one writer for canonical source and status, and publish
    atomically. Search caches and worker receipts are not proof.
-7. **Record negatives.** Every failed hypothesis, every search that found nothing and every
-   inconclusive probe gets its exact toolchain and context, so no one repeats it.
+7. **Keep useful controls.** Record the toolchain, context, prediction and falsifier for each
+   hypothesis family. Keep counterexamples, including variants that agree on the target but
+   change peers. Scope a negative result to the configurations tested.
 
 ## Workflow
 
 **Joining an existing project?** Use its canonical state file and acceptance gate. Do not create a
 second ledger, lock or verifier. When narrative docs (status, handoff) disagree with the canonical
-state, trust the state and report the drift. Then use the steps below only where they fill a gap.
+state, report the discrepancy. Check the pinned inputs and accepted records. If authorised,
+reproduce the gate before calling a historical result current. Use the steps below to fill gaps.
 
 **0. Reconnaissance (do this before any decompilation).** Look for evidence that removes work:
 original or partial source releases, SDKs and libraries, symbols (DWARF, CodeView/PDB paths, MAP,
 SYM), embedded source paths and banners, runtime libraries, earlier or later versions, demos, ports
 and console versions, sibling games on the same engine, and community decompilations. Check every
 oracle variant before choosing one. Read `references/reconnaissance.md`.
+
+**Before writing or replacing a tool**, read the relevant section of `references/reuse.md`.
+Choose by format, producer and proof scope. Test the applicable counterexample locally.
+Keep project-specific bindings and acceptance decisions in the target gate.
 
 **1. Oracle and format.** Triage the file first: is there an overlay tail, an executable packer, or
 installer compression? Lock the hashes of the file, the load image, the header fields and the
@@ -88,40 +92,41 @@ your target.
 **3. Smallest strict verifier.** Start with a read-only census: an oracle lock and a format
 reader that accounts for every byte. When the first candidate exists, add a hashed compiler
 wrapper with isolated scratch directories, a strict comparator that resolves relocations, one
-accepted-state file and a validate command. Finished projects needed 300 to 2,500 lines of code.
-Do not add queues, databases or dashboards.
+accepted-state file and a validate command. Let the proof obligations determine the size.
+Add a known failing control for each new diagnostic.
 
 **4. Matching loop.** Pick a target and gather its context. State a hypothesis that predicts a
 specific byte effect. Compile it in the full TU. Compare, classify the mismatch, record the result,
 and promote through the gate. Read `references/matching-loop.md`.
 
-**5. Scale up by structure, not volume.** Function matches are a stepping stone. Most real progress
-came from recovering whole translation units and data ownership, then reproducing the link and the
-packer.
+**5. Check wider boundaries.** Verify whole sections and data ownership. Track source link
+closure, linked layout and repacking as separate results.
 
-**6. Parallel work (optional).** Use it only when ownership is disjoint. Read `references/agents.md`.
+**6. Parallel work (optional).** When authorized, split work by ownership and isolate
+experiments. Read `references/agents.md`.
 
 ## Decide quickly
 
 | Situation | Do this first | Read |
 |---|---|---|
+| Choosing a reader, runner, verifier or diagnostic | Check tested alternatives and disagreements. Compare a working case and a deliberate failure | `references/reuse.md` |
 | New binary, nothing known | Inventory variants, embedded strings and debug data, runtime and packer. Search for related source | `references/reconnaissance.md` |
 | Packed (LZEXE, EXEPACK, PKLITE, PMW1) | Decode, verify against the stub, test repacking reproducibility | `references/verification.md` |
 | Compiler unknown or ambiguous | Compare runtime members and startup, then run discriminating probes on real functions | `references/toolchain.md` |
-| Same residue across many functions | Suspect a global cause (compiler, flags, model, ABI, environment, assembler), not source | `references/matching-loop.md` |
+| Same residue across many functions | Compare shared declarations, helpers, profile and binding assumptions against passing controls | `references/matching-loop.md` |
 | An unchanged function changes when its neighbours change | TU context. Match in the full TU and restore real declarations and include order | `references/matching-loop.md` + compiler file |
 | Body exact, object or image still wrong | Data ownership, fixups, alignment, TU boundaries, linker or packer order | `references/verification.md` |
 | Assembly-origin program | Real assembler and linker path, OMF and fixup order, explicit UNKNOWN debt | `references/compilers/assemblers.md` |
 | Related port or version exists | Use it for names, types and semantics. Prove ancestry, then rebuild under the target toolchain | `references/reconnaissance.md` |
-| Progress has stalled | Deduplicate outputs, stop permuting, look for new evidence or a truthful boundary | `references/matching-loop.md` |
+| A near-match or certificate has unexplained gaps | Audit skipped paths, repeated reads, missing stores, branch joins and unused debug locals | `references/matching-loop.md` |
+| Progress has stalled | Group outputs by target, peers and layout. Choose a test that would falsify the current explanation | `references/matching-loop.md` |
 | Several agents available | Split work by TU or region, keep one integrator, cap compiler fan-out | `references/agents.md` |
 
 ## Compiler knowledge (load only the file that matches)
 
 `references/compilers/`: `borland-c.md` (Turbo C 2.0, Turbo C++ 1.00), `borland-pascal.md`
 (TP 5.0 to BP 7.0), `microsoft-c-16bit.md` (MSC 5.x/6.x/7, QuickC, LINK, RTLink),
-`msvc-win32.md` (VC5/VC6, Intel C 2.4/3.0), `watcom.md` (10.x DOS/4GW and PMODE/W; Win32 PE
-not yet verified),
+`msvc-win32.md` (VC5/VC6, Intel C 2.4/3.0), `watcom.md` (10.x DOS/4GW, PMODE/W and Win32 PE),
 `gcc-mingw.md` (TDM GCC 4.4.1), `aztec-amiga.md`, `assemblers.md` (TASM/MASM/NASM,
 assembly-origin programs).
 
@@ -134,6 +139,10 @@ reproduce or challenge a finding. `references/examples.md` shows bootstraps for 
 Win32 target and Watcom/Pascal targets.
 
 ## Contributing back
+
+When a port fixes a shared tool, trace the affected variants. Bring the smallest failing case
+and its corrected verdict back to `references/reuse.md` or the appropriate compiler reference.
+Record which revisions were inspected, which tests actually ran and which cases remain open.
 
 When a project establishes a reusable fact, add it to the matching reference file as one row or
 paragraph. Include the context (exact tool build and flags), the trigger, the predicted effect, the

@@ -32,7 +32,7 @@ and real game functions. TP 5.5 fails four byte-level `MemAvail`/`MaxAvail`/`Ins
 discriminants in Secret Agent.
 
 References: `cervii_recon@8390a56:docs/STATUS.md`, `m602_recon@eb542b7:docs/notes/compiler_id.md`,
-`t602_recon@62f7af0:docs/notes/compiler_id.md`, `sam_recon@b612621:docs/compiler.md`.
+`t602_recon@3c87a8c:docs/notes/compiler_id.md`, `sam_recon@30228ae:docs/compiler.md`.
 
 ## Rules
 
@@ -55,6 +55,9 @@ References: `cervii_recon@8390a56:docs/STATUS.md`, `m602_recon@eb542b7:docs/note
   with 1990 TV methods and customized drivers, so whole-TPU reuse would regress it. Report library
   coverage separately. T602 builds address-taking reference probes from the shipped RTL and TV
   source.
+- **Partial BP7 harnesses.** Challenge both relocation targets and out-of-range near calls
+  with a stub at the expected address. The [NE checks](../reuse.md#ne-bp7-and-pascal-harnesses) cover the different
+  identity checks in the Jazz and T602 comparators.
 - **FBOV overlays (`$O+`).**
   - **Where the overlay data lives.** It can be an external `.OVR` file or appended to the EXE.
     M602 starts its FBOV block right after the MZ-declared extent, followed by an unidentified
@@ -86,4 +89,7 @@ References: `cervii_recon@8390a56:docs/STATUS.md`, `m602_recon@eb542b7:docs/note
   (`t602_recon@b112956:tools/bpc.py`, `C:\tools\dos-backends\REPORT.md`).
 - `-GD` produces a detailed MAP.
 - Use `-X` switch syntax from Git Bash.
-- Source encoding may matter: T602 still has an open CP852/Kamenický question.
+- Preserve literal bytes and identify each consumer's encoding separately. In T602 3.1,
+  observed UI literals follow KOI8-ČS while dictionary alphabet tables use Kamenický.
+  Check rare characters against shipped fonts. Original source-file encoding remains open
+  (`t602_recon@3c87a8c:docs/notes/encoding.md`).

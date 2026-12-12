@@ -4,24 +4,53 @@ What we have learned about **historical matching decompilation**, packaged as on
 rebuilding original DOS, Win16, Win32, DOS-extender and Amiga executables byte-for-byte from
 reconstructed source with their original toolchains.
 
-The skill is the product. Our reconstruction repositories are the evidence it was distilled from,
-and you do not need them to use it.
+Use this skill to choose a tool, understand where related implementations disagree and
+carry a correction from one project to another. Each reconstruction keeps its own pinned
+inputs, local build and acceptance gate. The guidance works without sibling checkouts.
+
+## Before building or replacing a tool
+
+Start with [tool selection and compatibility checks](skills/matching-decompilation/references/reuse.md).
+Search the guide and compare its cited files with the local checkouts in one command.
+
+```powershell
+python tools/check_skill.py --review omf
+python tools/check_skill.py --review "Pascal"
+python tools/check_skill.py --review rollback
+```
+
+For a new project, select a proven case and a deliberately wrong input before adapting code.
+For an existing one, compare both versions on identical inputs and investigate every changed
+verdict. The [OMF controls](skills/matching-decompilation/scripts/omf_controls.py) supply
+synthetic 16-bit modules for checksum and coverage tests. They run without a game or compiler.
+
+```powershell
+python skills/matching-decompilation/scripts/omf_controls.py
+```
+
+Each line contains the module as hex and the expected initialized runs as offset and hex data.
+A null result calls for rejection. Use `--allow-omitted` only for a producer that permits omitted
+zero checksums. A receiving project's tests can call `check_reader` with a local adapter.
+
+## What's included
 
 ```
 skills/matching-decompilation/
   SKILL.md                    entry point: invariants, workflow, decision table
   references/
+    reuse.md                  select a tool by problem, check its limits and test a correction
     reconnaissance.md         find source, symbols, libraries and related builds before decompiling
     toolchain.md              identify, acquire, pin and run historical tools (C:\tools, runners)
     verification.md           oracles, formats, proof levels, relocations, the minimal verifier
     matching-loop.md          experiments, residue classification, stalls, natural/steered source
-    agents.md                 when parallel agents help, isolation, handoffs, model routing
+    agents.md                 when parallel agents help, isolation, handoffs, measuring outcomes
     compilers/*.md            per-toolchain rules: Borland C/Pascal, MSC 16-bit, MSVC/Intel,
                               Watcom, GCC/MinGW, Aztec, assemblers
     examples.md               bootstrapping DOS, Win32, Watcom and Pascal targets
     sources.md                provenance key: short names -> repo@commit (optional reading)
+  scripts/omf_controls.py     portable synthetic OMF inputs and expected results
 docs/consolidation-2026-10.md what the 2026-10 rebuild kept, changed and removed, and why
-tools/check_skill.py          frontmatter, links and pinned evidence references
+tools/check_skill.py          topic lookup, reference checks and local Git drift review
 tools/install-skill.ps1       links the skill into ~/.codex/skills and ~/.claude/skills
 ```
 
@@ -36,6 +65,32 @@ powershell -File tools\install-skill.ps1
 Then start an agent in any reconstruction repository. Its `AGENTS.md` takes precedence over the
 skill's defaults. To read the skill without installing it, start at
 `skills/matching-decompilation/SKILL.md`.
+
+## When a match stalls
+
+Start with [the near-match checks](skills/matching-decompilation/references/matching-loop.md#reopen-a-near-match-with-an-independent-check).
+Use [proof levels and coverage](skills/matching-decompilation/references/verification.md)
+to distinguish target bytes, section layout and source link closure. The compiler
+references give controlled examples for [GCC on MinGW](skills/matching-decompilation/references/compilers/gcc-mingw.md)
+and [Watcom on DOS and Win32](skills/matching-decompilation/references/compilers/watcom.md).
+
+## Review changes across projects
+
+Run `python tools/check_skill.py --review` to check all pins and compare every cited path
+with its sibling's committed local HEAD. A topic filters the evidence check to matching
+sections of the reuse guide. Structural checks still cover the whole skill. This review
+does not fetch updates, inspect uncommitted changes or execute a project's code.
+It cannot discover changes to uncited dependencies or prove that unchanged claims are true.
+
+A different or missing file is a review prompt. A port branch may have removed the historical
+tools. Inspect the diff, the tests and the consumer's assumptions before changing a pin.
+Differences and unavailable repositories are informational. Broken local pins and unmatched
+topics return a nonzero exit code. Use `--no-evidence` to validate the skill in isolation.
+
+When forks disagree, keep one recommendation per applicable context. Describe the smallest
+input that separates them, the expected result, affected versions and any unresolved cases.
+Update the existing recommendation when a correction transfers. Leave the receiving project's
+gate in charge of adopting it.
 
 ## Contributing knowledge
 

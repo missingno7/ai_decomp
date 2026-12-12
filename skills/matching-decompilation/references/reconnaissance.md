@@ -17,11 +17,10 @@ demos, repacks, episodes, packed and unpacked forms. Diff them before you pick a
   the image hash.
 - **Localized builds and demos may share `.text`.** Keep them as secondary evidence for source
   differences and object sizes (`blupi`).
-- **Equal size and timestamp do not mean identical.** A digital-store re-release can keep both and
-  still change code, data, resources and imports. One store build replaced `WINMM.dll` with a
-  wrapper DLL and changed bytes in every section (`cyberstorm`). For PE variants, compare per
-  section and also compare imports, exports, version resources, entry points and debug
-  directories.
+- **Check the content of each variant.** A store build redirects `WINMM.dll` to `_INMM.dll`.
+  The comparison also found changes in code, data, resources and the PE checksum
+  (`cyberstorm_recon@bb477ed:docs/evidence.md`). Compare section hashes, imports, exports,
+  entry points, resources and debug directories even when sizes and timestamps agree.
 - **Patchers and updaters are evidence about versions, not oracles.** They are often packed
   separately (PKLITE), and they document the version chain.
 - **Lock packed and unpacked identities separately,** and note what unpacking loses. LZEXE sorts
@@ -32,7 +31,7 @@ demos, repacks, episodes, packed and unpacked forms. Diff them before you pick a
 
 | Evidence | What it gives you | Caveat |
 |---|---|---|
-| DWARF or COFF symbols in the EXE | Function extents, the original TU split, definition order, locals, scopes, types | The strongest source-structure evidence available. Index it on demand (`icytower`) |
+| DWARF or COFF symbols in the EXE | Check which ranges, CU paths, declaration lines, types, scopes and location lists survive | Index on demand. Distinguish source order from emission order. A symbol alone establishes neither a complete extent nor a variable's lifetime (`icytower`) |
 | Shipped SYM or MAP files | Public names and segment identities | The generator version may be unknown (`simantw`) |
 | `__FILE__` and assertion paths | Original filenames and paths. The path is a compile input you must reproduce | Do not fake it with `#line` (`blupi`). A debug build of a sibling can expose dozens of paths (`blood2`) |
 | OMF comment records, compiler banners | Exact compiler release (`TC86 Borland Turbo C++ 1.00`) | EXEPACK and similar packers strip OMF records. Compile a probe and read its record instead (`dave`) |

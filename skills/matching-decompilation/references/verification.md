@@ -1,5 +1,8 @@
 # Oracles, proof levels and the verifier
 
+Before implementing a comparator, see `references/reuse.md` for starting points by format
+and concrete tests that should disqualify an incorrect result.
+
 ## Proof vocabulary
 
 Use names like these, or the project's own equivalents. Never let a lower level imply a higher one.
@@ -7,30 +10,50 @@ Use names like these, or the project's own equivalents. Never let a lower level 
 | Level | Required evidence | Not implied |
 |---|---|---|
 | DIAGNOSTIC (similar, masked, aligned, prefix, region, "relocations only") | Any comparison used to choose the next experiment | Anything strict |
-| FUNCTION / COMPONENT | Complete extent including alignment padding. Every non-relocation byte equal. Every relocation or fixup bound to an independently proven target (call to a proven function start, import via its IAT slot or exact thunk, data into the proven payload). Unique placement | Object identity, TU, data ownership |
+| FUNCTION / COMPONENT | Independently identified target and complete owned extent, including owned fill. Compare all bytes after resolving fixups and checking transfer targets. Report the placement constraint used | Relative order in the object, gaps between functions, ownership of all referenced data |
+| SECTION CONTRIBUTION | Logical span, relative starts, no unexplained extras, all fixups resolved, all bytes including internal padding equal | Other sections, complete object, object record order or debug identity |
 | OBJECT / MEMBER / TU | The whole OMF or COFF contribution: code, initialized data, publics, externals, fixups and their order, private data and BSS ownership | Original filename or TU split. Byte-equal merges can be historically ambiguous |
 | HYBRID IMAGE | The whole image equals the oracle. Every byte is owned by an accepted source, a pinned runtime member, linker fill, or explicit RAW debt | Natural link, completeness of the source |
+| SOURCE LINK CLOSURE | Ordinary build from the stated sources and libraries resolves symbols without oracle substitution | Historical placement, byte identity or runtime behavior |
 | NATURAL LINK | The historical linker reproduces layout and relocations from sources alone, with no oracle-derived ordering | Packed-file equality |
 | FULL FILE | The packed or final file hash equals the oracle | Original source spelling or names |
-| EQUIVALENT (separate axis) | A behavioural certificate under stated assumptions | Any byte claim. It contributes 0 strict bytes |
+| EQUIVALENT (separate axis) | Document the observed behavior, model assumptions, excluded paths and unresolved differences | Strict bytes or behavior outside the checked scope |
 
 Provenance labels are a separate axis: NATURAL source versus STEERED source (source chosen only to
 influence the compiler; see `matching-loop.md`). Both pass the same byte gate.
 
 Projects that drew these lines well:
 
-- Kegg: the full WLINK image with zero raw debt (`kegg_recon@2f0a659:docs/freeze.md`).
-- Stunts: HYBRID_EXACT with zero raw debt, while the natural link still differs at 565 of 2,588
-  relocation positions (`stunts_recon@b4a70de:docs/freeze.md`).
+- Kegg: the full WLINK image with zero raw debt (`kegg_recon@3f53b59:docs/verification.md`).
+- Stunts reproduced the hybrid image with zero raw debt. Its natural link still differs in
+  relocation order (`stunts_recon@76b6bfc:docs/freeze.md`).
+- In PoP2 v1.1 the build reproduced the expanded image and compressed payloads. File
+  differences remained confined to relocation tables (`pop2_recon@527792b:docs/rtlink.md`).
 - Pre2: the image, header fields and relocation **set** match, but five file bytes differ because
   the relocation order differs. The README's "byte-exact" overstates this
   (`pre2_recon@1bbd8f1:docs/executable.md`).
 - Secret Agent: an accepted build that leaves 89, 80 and 31 bytes of undefined object storage
-  explicitly unmatched (`sam_recon@b612621:docs/object-holes.md`).
+  explicitly unmatched (`sam_recon@30228ae:docs/object-holes.md`).
+
+## Count coverage without double counting
+
+- Filter by oracle version, target and accepted status. Report separate counts of records,
+  unique bodies and the union of covered byte ranges. Deduplicate aliases, shared tails and
+  identical-code folds. In SB1 US the verifier emitted 411 records for 407 unique accepted
+  strict bodies. The six folded aliases added no bytes. The two standalone certificates
+  were separate again (`blupi_recon@61c96b3:docs/STATUS.md`).
+- Check what a summary counts. In the cited snapshot the game function total includes
+  `_InitApplicationStuff` and `_CountUpdate`, both marked `SEMANTIC_CANDIDATE`. Count
+  `BYTE_MATCHED_RECONSTRUCTION` records separately from semantic candidates and data
+  (`simantw_recon@a5315054dfaa:docs/progress.json`, `simantw_recon@a5315054dfaa:src/recovery.json`).
+- Compare the section map independently. In one i386 COFF TU all 82 functions matched
+  individually while eight starts differed. The section check used the COFF auxiliary
+  symbol's logical length, excluding file alignment beyond the contribution
+  (`icytower_rerecon@d9f72e3:tools/compare.py`, `icytower_rerecon@d9f72e3:FREEZE.md`).
 
 ## Near-misses that strict gates caught
 
-Each of these looked like a match and was not:
+These cases show what additional evidence to request.
 
 - **CERVII:** a masked routine probe passed, then the whole-image comparison found 12 wrong bytes.
   The fixes were `Round` instead of `Trunc` and `Write` instead of `WriteLn`
@@ -45,7 +68,12 @@ Each of these looked like a match and was not:
   They stay CODEGEN_SIMILAR.
 - **Stunts:** a real LINK run equals the image only when it is given oracle-derived order. That is
   diagnostic.
-- **Icy Tower and Blupi:** two near-matches each are kept as certificates, never matches.
+- **Icy Tower.** A skipped-path audit exposed an extra volatile read and wrong sprite selection.
+  Both earlier certificates were superseded by strict matches. See `matching-loop.md`.
+- **CyberStorm.** A switch key outside the public extent could change while the body still passed.
+  Include a negative test that changes only the external key. Prove the table and key bytes at
+  the reader and account separately for any alignment gap
+  (`cyberstorm_recon@bb477ed:docs/verification.md`).
 
 ## Build the oracle
 
@@ -75,9 +103,10 @@ stub cross-check and a repacking test.
 - Keep the original files outside Git, hashed in a lock file. Keep a separate identity for each
   representation: packed file, unpacked MZ, load image, header fields and relocation stream.
   Record the relocation stream as ordered, multiset (duplicates matter) and set.
-- Unpack with your own decoder, then check it against the original stub. Run the stub in an emulator
-  at two or more load segments with different memory poison. Compare the image, relocations and
-  entry registers. Secret Agent, Lemmings and Grand Prix did this.
+- Check an independent decoder against the stub. Where execution is permitted and the format
+  supports it, vary the load segment and initial memory in an emulator. Compare the image,
+  relocations and entry registers. For static-only projects, inspect the decoder and use known
+  fixtures or exact repacking controls. Disclose which runtime checks remain unperformed.
 - **Check early that repacking reproduces the file.** LZEXE 0.91 reproduced the packed files for
   Duke, Dave and Secret Agent before any matching. Arabela's LZEXE 0.90 needed a TP allocation
   formula, because unpacking loses MZ allocation fields. Standalone EXEPACK 4.06 did **not**
@@ -95,7 +124,7 @@ stub cross-check and a repacking test.
 | Format | What bites |
 |---|---|
 | MZ | The relocation table is part of the proof. Header fields can be normalized by packers: LZEXE changes min/max alloc, and TP5's default max heap interacts with this. Packers: LZEXE 0.90/0.91 (sorts relocations, so order is lost), EXEPACK (stable-partitions relocations into 64 KB banks, so cross-bank order is lost), PKLITE, nested multi-stage wrappers (Overkill has three LZ stages and one EXEPACK stage) |
-| MZ overlays | RTLink/Plus (18-byte section records; groups relocations by target symbol; `pop2_recon@e1a7ed4:docs/rtlink.md`). Borland FBOV (TP `$O+`; `m602_recon@eb542b7:docs/notes/ovl63.md`). MS overlay INT 3F (`e_ovno` is not the INT 3F segment ID). Overlay ordinals are not stable identities |
+| MZ overlays | RTLink/Plus 6.10 has 18-byte descriptors. Check per-overlay compression flags and expanded relocation positions (`pop2_recon@527792b:docs/rtlink.md`). Borland FBOV (TP `$O+`; `m602_recon@eb542b7:docs/notes/ovl63.md`). MS overlay INT 3F (`e_ovno` is not the INT 3F segment ID). Overlay ordinals are not stable identities |
 | NE (Win16, BP7 DPMI) | Segment relocation records expand into chains. Chain words are loader metadata, not constants. Keep NE header and table bytes as LINK debt until reproduced. FARCALLTRANSLATION lowers a far call to `NOP; PUSH CS; CALL near` |
 | PE/COFF (Win32) | `/Gy` COMDATs give per-function extents. ICF merges identical bodies, so prove the survivor through verified callers (Blupi FOLDED status). Prove import calls through IAT slots or exact `jmp [IAT]` thunks. Check C++ EH `.text$x`/`.xdata$x` companions. Base-relocation tables of DLLs are a separate obligation |
 | LE (DOS/4GW) | Object:page:fixup tables. Watcom LEDATA chunk boundaries change fixup order. WLINK drops debug segments without `debug` |
@@ -105,12 +134,15 @@ stub cross-check and a repacking test.
 
 ## Relocations and bindings
 
-- Never sort or mask relocations for convenience. Compare the order when it is observable. When a
-  packer destroyed the order, compare the set and say so.
+- Compare ordered records wherever observable. If a packer loses order, retain multiplicity
+  and all surviving order constraints, including order within a bank. A set hides duplicates.
+  Preserve the original stream alongside derived indexes. Compare only what survives and
+  identify any unprovable ordering explicitly.
 - Order semantics belong to each tool:
   - TLINK keeps object, then FIXUPP order.
   - MS LINK 3.65 keeps object, then FIXUPP order; EXEPACK then splits by bank.
-  - RTLink groups by target symbol.
+  - RTLink/Plus 6.10 groups by output segment, symbol and field kind. See
+    `compilers/microsoft-c-16bit.md` for the mixed-field counterexample.
   - MSC emits fixups in descending order within a LEDATA, while MASM and TASM emit ascending.
   - TASM single-pass forward references emit late.
 - A binding needs independent evidence: a proven function start, an exact import thunk, data
@@ -118,8 +150,8 @@ stub cross-check and a repacking test.
   read with a DWORD load (Hercules). One-past-end pointers need end-of-object evidence (Blupi).
 - When bodies are duplicated, require an expected address from callers or vtables, or refuse to
   decide.
-- **The strict gate checks that references agree with the bindings, not that the bindings are
-  true.** A wrong binding therefore certifies a wrong source. In one project a worker bound the
+- **Audit the evidence behind each binding.** A gate that trusts the binding map can accept
+  an incorrect source when the map itself is wrong. In one project a worker bound the
   compiler's `IF@DSIN` to the address of the cosine entry. Every candidate calling `sin()` would
   then verify against a `cos` call (`rayman`). Rules that follow:
   - A binding proposed only because the candidate's own call lands there is circular. Require
@@ -134,9 +166,9 @@ stub cross-check and a repacking test.
 
 ## Regression protection
 
-- Acceptance means a fresh build with no cache. Invalidate earlier success first, because a failed
-  build must not leave a stale PASS behind (Empires). Recompile the frozen candidate. Rebuild and
-  re-prove every accepted peer and data owner.
+- Start a fresh run with no inherited PASS or cached object. Preserve the previous accepted
+  revision until a replacement succeeds. Recompile the frozen candidate, every affected
+  peer and data owner, then run all regression checks required by the gate.
 - Use one writer for canonical source and accepted state, with a lock and a rollback journal or
   atomic commit. Workers produce candidates only.
 - Run the full validation at acceptance and tooling boundaries, not after every hypothesis.
@@ -161,7 +193,6 @@ Strict cores in finished or advanced projects, roughly measured in lines of Pyth
 | T602 (NE) | ~800 |
 | Secret Agent | ~860 |
 | Duke (three episodes, full packed files) | ~990 |
-| Icy Tower | ~1,700 |
 | Blupi | ~2,300 |
 | Kegg | ~1,300, plus a 1,700-line WLINK image builder because a one-link image was the goal |
 
@@ -177,8 +208,10 @@ Build it in two steps:
    relocation resolution, one accepted-state file, and a `validate` command.
 
 Add a whole-image or linker reproducer when function and TU proofs are dense enough to make it
-meaningful. In Duke the natural link came about an hour after the TU proofs. Rayman deliberately
-defers PMW1 repacking.
+meaningful. In Duke the natural link came about an hour after the TU proofs. Rayman's PMWLITE `/C4` test
+reproduced the packed original from decoded objects while the source link still differed.
+Keep a packer control and a source-build result separate (`rayman_recon@d94c233:docs/LINK.md`,
+`rayman_recon@d94c233:docs/STATUS.md`).
 
 ## Assembly-origin code is legitimate source
 

@@ -31,7 +31,7 @@ multiplies conflicts and supervision cost:
 - **One integrator** promotes through the fresh strict gate, resolves overlaps and commits. Shared
   headers and global symbol ownership have one owner. Make the integrator script fail closed:
   - check every step's exit code, not just the text of the last line;
-  - refuse to start if the paths it will write have staged or untracked changes;
+  - protect existing staged, unstaged and untracked changes in every path it will write;
   - on failure, restore only the files it wrote. Never `git clean` a shared source directory,
     because another agent's untracked work may be in it;
   - commit only the files it wrote.
@@ -52,27 +52,22 @@ multiplies conflicts and supervision cost:
   named HEAD. In DuckTales Amiga two workers solved the same dependency independently, and a
   CRLF rewrite turned 9 real edits into a 936-line diff.
 
-## Model routing (local default; project AGENTS.md overrides)
+## Choose work and measure the result
 
-| Work | Default model |
-|---|---|
-| Bounded mechanical work, inventories, compiler experiments, independent function or TU recovery | **GPT-6 Luna, xhigh** |
-| Shared compiler, ABI or binding blockers, architectural uncertainty, cross-project synthesis, a stalled near-match that needs a new idea | **GPT-6.1 Sol, high** |
+Use parallel workers only when authorized and supported in the current environment.
+Check that workers can write only to their assigned scratch paths. Use the project's
+available runner and resource limits. A working directory alone gives no isolation.
 
-Hand the diagnosed work back to Luna. Do not escalate because a task is large or because the first
-attempt failed. Do not run routine second-model reviews. The verifier is the reviewer. No project
-has measured a strict-match advantage for any model tier.
-
-## Local tooling
-
-- Launch Codex workers with `cx`: `python ~/.codex-dashboard/cx.py run -n NAME -C DIR -m MODEL -e
-  EFFORT < PROMPT.md`. Run each worker as a background task, always pass `-m`/`-e`, and never poll.
-  The `codex-workers` skill describes this in full. `cx` writes only a label per session.
-- `codex-dashboard` (`D:\Prog\codex_agents_monitor`) is a read-only observer of `codex exec`
-  sessions. Nothing depends on it.
-- The default sandbox confines a worker's writes to its `-C` directory. Point `-C` at the worker's
-  scratch directory or worktree, not at the canonical checkout, when the worker must not touch the
-  canonical source.
+- Separate a new hypothesis from a new worker. A different approach to the same cases
+  can expose a false diagnosis. In one four-arm trial on 44 parked functions, 33 distinct
+  fixes were published. Many supposed allocator problems came from extra capture locals,
+  switch statement placement or inline calls (`cyberstorm_recon@bb477ed:docs/status.md`).
+- Compare approaches on the same starting revision and targets. Measure unique accepted
+  gains after integration, lost peers, time and cost. A selected group of hard cases
+  cannot establish a general ranking of models.
+- Assign an independent review when evidence is shared or circular. A fresh build can
+  reproduce the same wrong binding. Ask the reviewer for a counterexample or an
+  independent source of the address.
 
 ## Do not build
 
@@ -83,11 +78,10 @@ has measured a strict-match advantage for any model tier.
 - Several competing status ledgers.
 - Hot per-function transcripts.
 
-This evidence is consistent across seven projects (`stunts`, `icytower`, `simantw`, `overkill`,
-`duke`, `sam`, `blood2`). Each built some of this machinery, then removed it while keeping the
-technical controls. No project recorded a strict-match gain from it. Matching continued or improved
-after removal: the Icy Tower restart went from 211 to 251 exact functions with a 4.5 MB tracked
-workspace.
+Keep the pinned inputs, accepted source and technical checks when retiring process machinery.
+Rebuild the baseline before attributing gains to a workflow change. The Icy Tower migration
+retained 211 exact functions. The later gains required new source work
+(`icytower_rerecon@d9f72e3:README.md`).
 
 Add a coordination mechanism only after a real coordination failure. Remove it when the
 concurrency that needed it ends. A lease database for duplicate-scope ownership can earn its place

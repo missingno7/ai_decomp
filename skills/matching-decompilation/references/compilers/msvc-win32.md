@@ -75,8 +75,9 @@ Provenance manifests are in `C:\tools\provenance\`.
   archive members, which affects survivors and IAT order. Binding the historical MSVCRT helped in
   Blood II.
 - **A full PE match is a separate project stage.** It needs imports, data placement, resources, the
-  Rich count and headers. Blupi is 90.1% strict at the function level and its relinked EXE still
-  differs by 121,401 bytes.
+  Rich count and headers. SB1 US has 90.1% strict coverage of unique game `.text` bytes.
+  Its historical-clock relink differs at 121,401 file offsets
+  (`blupi_recon@61c96b3:docs/STATUS.md`).
 
 ## Execution
 

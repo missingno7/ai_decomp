@@ -18,8 +18,9 @@
    order, and the pinned profile for that module. Isolated compiles are fast, but they can change
    compiler state (GCC `DECL_UID`, VC5 symbol IDs). Confirm in the full TU before you trust a
    result.
-5. **Compare strictly, then classify the residue** (table below). Hash the produced object.
-   Identical object hashes mean the variants are equivalent for this compiler.
+5. **Compare strictly, then classify the residue** (table below). Group identical
+   outputs under the pinned inputs. A target hash can hide different peers, fixups or layout.
+   An object hash describes this build only. Preserve source provenance and controls.
 6. **Record it.** Write the outcome, the hash, any new rule, and any negative result with its
    context.
 7. **Promote through the gate.** Use a fresh build with peer regression checks and one writer.
@@ -53,10 +54,35 @@ variants before its real cause was found (`rayman`).
 4. **Port additions.** Size or calls differ a lot. Remove debug code, clamps, guards and masks
    that a port or reference decompilation added, and restore calls that only the original makes.
 
-Sort the remaining work into logic gaps (calls, globals, fields or constants differ) and pure shape
-gaps before assigning it. One structural census showed that "same calls, globals, fields and
-constants" meant a shape-only fix 93% of the time, while its "different" verdict was right only
-55–63% of the time. Confirm that verdict in the disassembly (`rayman`).
+Use inventories of calls, globals, fields and constants to prioritize checks. In one
+retrospective, 28 of 30 equal-inventory cases needed only a change in source form. So did
+14 of 30 flagged as different (`rayman_recon@d94c233:docs/CENSUS.md`). Check both verdicts
+against the disassembly. A different branch can select the same set of values.
+
+## Reopen a near-match with an independent check
+
+1. **Find holes in the evidence.** List skipped blocks, unsupported instructions, mapped
+   stack slots, reordered events and assumed invariants. A line match or a bounded simulation
+   can leave one decisive edge untested. Include those blocks in the next check.
+2. **Count and trace.** Compare a multiset of resolved addresses across the complete extent.
+   Split loads and stores by width where decoding allows. Trace the first discrepancy through
+   the branch condition, both successors and their join. Equal totals can hide substitutions.
+3. **Try to break the proposed semantics.** Add braces according to the parse, test both sides
+   of each signed boundary, then allow volatile samples to differ. In one idle path the old C
+   tested `<= 11` twice, binding the next `else` to the inner test. A stable 25 missed frame 10.
+   Sampling once for the entire cascade also fails on successive reads of 24, 25, 25.
+   The original tests 11, 24 and 36 with a fresh read at each reached decision.
+4. **Revisit unused evidence.** For a debug local, identify a producer, a consumer and a path
+   that bypasses them. Test the smallest control-flow change that restores this role. For two
+   mismatched instructions, check whether one supplies the flags for the other.
+5. **Run paired controls.** Require the diagnostic to reject the old fragment and accept the
+   corrected path. Check all peers and storage in the full TU. Record what the diagnostic shares
+   with the verifier, such as resolved addresses. Only the usual strict gate can award a match.
+
+The static control in `icytower_rerecon@d9f72e3:tools/check_frame_paths.py` found 235 absolute
+references against 234 expected. The old certificate's own counters disclose incomplete coverage
+(`icytower_rerecon@d9f72e3:evidence/equivalence/draw_frame.json`). See `compilers/gcc-mingw.md`
+for controls that separate the logic repair from code generation and placement.
 
 ## Classify the residue
 
@@ -71,7 +97,7 @@ before you act on it.
 | Operands of a commutative operation swapped | Declaration or extern order (MSC7). Symbol and expression IDs from earlier code (VC5). C versus C++ front end (VC5 SIB base) | Restore genuine header/include order. Try the other front end |
 | Branch polarity, layout or tails | CFG shape: else-if against separate ifs, shared tails (TC `-Z`, MSC `/Os`), switch table thresholds, boolean lowering | Respell the control flow with the same semantics. Check the switch density threshold |
 | `push cs; call near` against `call far` | The callee is defined in the same TU (MSC, TC, TP) | Settle TU membership and definition order |
-| A NOP or alignment byte missing or extra | Per-function padding (MSC 5.10 `/O` pads odd functions; `/Os` does not). Linker fill against compiler fill | Check the profile per module. Count padding as part of the extent |
+| A NOP or alignment byte missing or extra | Per-function padding (MSC 5.10 `/O` pads odd functions; `/Os` does not). Linker fill against compiler fill | Check the profile per module. Verify ownership of padding before counting it |
 | Final `add sp,N` missing | MSC 5.x without `/Zd` or `/Zi` | Recompile with `/Zd` |
 | Data, BSS or literal offsets wrong | Definition order, literal pool order, BSS ordered by name hash (TC 2.0, TC++ 1.00, Watcom 10.x, MSC 5.10 statics), TP unit order | Rename or reorder against the known hash. Keep neutral storage names until it is solved |
 | Code exact but relocation order wrong | LEDATA cut points (MSC `/Zi`, Watcom limits), assembler choice (MASM against TASM), module order, linker grouping | Parse the OMF records and change the record-splitting factor |
@@ -127,7 +153,8 @@ Suspect a global cause when you see any of these:
 - a rule that held on accepted controls stops holding;
 - a whole module never matches.
 
-The fix then is a profile, toolchain or ABI change, not source edits:
+Hold a passing control fixed and vary one shared input. Include headers, macros, helpers and
+binding rules alongside the compiler, profile and ABI. Examples from the pinned projects include
 
 - Grand Prix `/Zd`: nine blocked functions promoted.
 - SimAnt MSC 6.00AX: three over-budget modules compiled.
@@ -141,16 +168,16 @@ Always re-run the accepted controls after a profile change.
 
 **Mine for inline helpers.** Collect fixup-free byte windows (12–20 bytes) from the oracle. Find
 those that recur in many functions and occur **only** in non-matching ones. Such a window is
-probably an original inline helper (a macro, Watcom `#pragma aux`, or inline asm) that the current
-C cannot express. Signs:
+a candidate for a shared helper. Compare ordinary compiler idioms and library code first.
+Look for these signs.
 
 - the same registers and jump distances at every site;
 - constants routed through registers instead of immediates (`mov cl,1; sar ax,cl`, or
   `xor ebx,ebx; cmp eax,ebx`);
 - 1/0 results materialized and then tested.
 
-To test it, define the helper with the exact original sequence and its register contract, and check
-whether the *surrounding* allocation now matches as well. That includes spills and reloads caused
+Where the project permits evidence-backed assembly, reconstruct the helper and its register
+contract from several independent call sites. Predict the *surrounding* allocation on a held-out site. That includes spills and reloads caused
 by the helper's clobber list. In one project this turned a parked "unexpressible idiom" family of
 81 functions into one hypothesis. The first rollout made 15 of them strict with no regressions
 (`rayman`, see `compilers/watcom.md`).
@@ -165,6 +192,7 @@ First name the obstacle category:
 | Category | Signs | Typical way out |
 |---|---|---|
 | The original program | Hand assembly, a custom ABI, a missing compiler release (Aztec 3.4x signed-byte returns), stale buffer bytes in output | Assembly source, certificate, or documented residue |
+| Incorrect reconstructed logic | Extra reads, missing stores, different branch joins, a skipped path in a certificate | Derive a counterexample and trace both builds before changing register allocation |
 | Incomplete evidence | Unknown TU members, types, data owners, flags, header set | Go back to reconnaissance: DWARF, related source, data and caller analysis |
 | The historical compiler | Context and allocator effects that do not respond to local edits | Context experiments, then compiler-internals instrumentation |
 | Our own infrastructure | Wrong coordinates, verifier or binding model too weak, stale receipts, process overhead | Fix the tool. Capability stalls are common: Stunts code was understood but its fixups and data were not bindable yet |
@@ -173,6 +201,10 @@ Signs that you are grinding, not working:
 
 - Repeated object hashes. Hercules found 60 attempt objects collapsed to 19 outputs. PoP2 ran a
   277-trial family without the predicted spill.
+- An allocator diagnosis that survives only because all variants share the same decompiler
+  temporary. Remove an alias or capture, inspect which expression the original reloads after
+  a call, and try a different statement boundary around a switch. Check evaluation count and
+  intervening writes (`cyberstorm_recon@bb477ed:docs/status.md`).
 - Mechanical transform floods. Blood II applied 3,682 transforms and got 37 improvements and zero
   strict functions.
 - Seeding the hard tail. Rayman's PS1 seeding gave 0 of 15.
@@ -185,9 +217,9 @@ Signs that you are grinding, not working:
 
 What then:
 
-- Stop the family when its outputs repeat without new evidence. Icy Tower switches hypothesis family
-  after about ten stagnant rounds and keeps working. Reopen a closed family only with a new
-  discriminator.
+- Switch families when outputs repeat without new evidence. Ten stagnant rounds was a review
+  prompt in one project. Use a new discriminator whenever one appears, even on a previously
+  certified function if the project permits reopening it.
 - Move up the evidence ladder:
   1. expression;
   2. declarations, types and lifetime;
@@ -204,12 +236,10 @@ What then:
 
   It can also explain a residue without closing it. Blupi's allocator model left two functions
   open. Time-box this work.
-- Choose a truthful boundary when the remaining cost is not worth it:
-  - EQUIVALENT certificates (Icy Tower 2 functions, Blupi 2).
-  - Explicit residue (Secret Agent object holes).
-  - RAW debt in a hybrid image.
-  - A changed mission. SimAnt Win16 stopped grinding when 81% of the open bytes turned out to be
-    shared with DOS or obsolete.
+- If the project accepts a bounded result, state the remaining mismatch, assumptions, skipped
+  paths and a test that would reopen it. A small byte count alone cannot justify equivalence.
+  Retain explicit residue or RAW debt when the evidence runs out. Keep pursuing strict acceptance
+  when that is the goal and a discriminating experiment remains.
 
 ## Natural and steered source
 
@@ -224,6 +254,9 @@ hit a hash.
 - If a steered construct stays in canonical source, label it (SimAnt Win16 uses EXACT_STEERED;
   Icy Tower records dead-guard steering in `evidence/observations.json`). Do not count it as
   recovered original source.
+- Prove a guard redundant on every reaching path before keeping it. Check volatile reads,
+  side effects, aliasing and defined arithmetic. A compiler deleting the guard provides
+  evidence about emitted code only.
 - Dead stores and no-code wrappers usually disappear before allocation (VC5 C2). They are a weak
   lever anyway.
 

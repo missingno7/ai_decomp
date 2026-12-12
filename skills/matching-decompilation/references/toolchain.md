@@ -69,12 +69,14 @@ Evidence strength, weakest to strongest:
   - MSC 5.x `/Zd` (or `/Zi`) keeps a final `add sp,N` that the optimizer otherwise drops. This
     broke a Grand Prix plateau (`gp_recon@d685a5c:docs/status.md`).
   - MSC 6 `/Zi` splits LEDATA at function boundaries, which reproduces the fixup grouping in
-    18 of 22 SimAnt TUs (`simant_recon@4f5a320:docs/codegen-rules.md`).
-  - Watcom `-d2` changes argument pushes (`kegg_recon@2f0a659:docs/compiler-notes.md`).
+    18 of 22 complete SimAnt C modules in the cited comparison. Two controls lose the
+    correct order with `/Zi`. Decide per module (`simant_recon@6ae20563:docs/codegen-rules.md`).
+  - Watcom 10.0 `-3s -d2` changes argument pushes relative to `-od` in the tested cases
+    (`kegg_recon@3f53b59:docs/compiler-notes.md`).
 - **The build environment leaks into output.**
   - MSC 5.10: the pass directory and `TEMP` strings share a near-heap budget with the TU's
     symbols. Near the limit, path length changes C2 output
-    (`stunts_recon@b4a70de:docs/msc510-codegen.md`). Pin the DOS-visible paths.
+    (`stunts_recon@76b6bfc:docs/msc510-codegen.md`). Pin the DOS-visible paths.
   - Watcom 10.0 `-ot`: CONST padding leaks stale source-buffer bytes, so host, path and CRLF
     become part of the output (Kegg T06/T08).
   - TP5.0: undefined `DB ?` object storage holds compiler buffer reuse (Secret Agent residue).
@@ -144,6 +146,6 @@ libraries, startup objects and headers, the runner and its arguments, the DOS-vi
 environment, and one profile per module. Put one human note next to it listing the evidence,
 confidence and open questions. Good models:
 
-- `t602_recon@62f7af0:config/toolchain.json` with `docs/notes/compiler_id.md`
-- `stunts_recon@b4a70de:layout/toolchain.json`
+- `t602_recon@3c87a8c:config/toolchain.json` with `docs/notes/compiler_id.md`
+- `stunts_recon@76b6bfc:layout/toolchain.json`
 - `kegg_recon@2f0a659:docs/evidence.md`

@@ -91,8 +91,9 @@ Parallel workers are used only for disjoint TUs once the verifier exists, with o
 - **A pattern appears.** A group of functions matches only after an unrelated earlier header moves.
   Load `compilers/msvc-win32.md`: VC5 TU-wide symbol IDs. Restore the genuine include order from
   the sequel's source instead of adding filler.
-- **Two functions stall at eight bytes after deep allocator work.** Write EQUIVALENT certificates,
-  record the residue and its known cause, and move on to data ownership and link study.
+- **A few bytes remain after allocator work.** Pair each compare with its flag consumer,
+  review uncovered paths and try a held-out counterexample. Record any certificate's scope
+  and keep it separate from strict coverage. See `matching-loop.md`.
 
 ## C. Watcom or Pascal targets
 
