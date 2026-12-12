@@ -44,7 +44,7 @@ Use `python tools/check_skill.py --review` to identify cited files that differ o
 ## External methodology
 
 The [lemiur skill collection](https://github.com/lemiur/Game-Decompilation-Skill-For-Claude/tree/104a9bf15cfca76a074824eb3b5ba94e964f94f0/.claude/skills)
-informed the source review and the search for missing abstractions in exact callers. Here the
+informed source review, helper discovery in exact callers, diagnosis and variant selection. The
 binary result and source assessment remain independent. Project evidence above supplies the
 compiler observations. The local Git checker covers sibling repositories only.
 

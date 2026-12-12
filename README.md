@@ -42,7 +42,9 @@ skills/matching-decompilation/
     reconnaissance.md         find source, symbols, libraries and related builds before decompiling
     toolchain.md              identify, acquire, pin and run historical tools (C:\tools, runners)
     verification.md           oracles, formats, proof levels, relocations, the minimal verifier
-    matching-loop.md          experiments, residue classification, stalls, natural/steered source
+    matching-loop.md          experiments, path checks and patterns across compilers
+    blocker-diagnosis.md      classify the first divergence and choose a control
+    permutation.md            design paired variants and investigate repeated outputs
     source-authenticity.md    review exact bodies and distinguish evidence from steering
     helper-recovery.md        test repeated operations across callers and compiled output
     cpp-recovery.md           recover object layout, receiver adjustments and dispatch
@@ -51,6 +53,7 @@ skills/matching-decompilation/
                               Watcom, GCC/MinGW, Aztec, assemblers
     examples.md               bootstrapping DOS, Win32, Watcom and Pascal targets
     sources.md                provenance key: short names -> repo@commit (optional reading)
+  scripts/search_collisions.py  find discarded distinctions in existing JSON Lines logs
   scripts/omf_controls.py     portable synthetic OMF inputs and expected results
 docs/consolidation-2026-10.md what the 2026-10 rebuild kept, changed and removed, and why
 tools/check_skill.py          topic lookup, reference checks and local Git drift review
@@ -71,11 +74,16 @@ skill's defaults. To read the skill without installing it, start at
 
 ## When a match stalls
 
-Start with [the near-match checks](skills/matching-decompilation/references/matching-loop.md#reopen-a-near-match-with-an-independent-check).
+Start with [blocker diagnosis](skills/matching-decompilation/references/blocker-diagnosis.md)
+or [the near-match checks](skills/matching-decompilation/references/matching-loop.md#reopen-a-near-match-with-an-independent-check).
 Use [proof levels and coverage](skills/matching-decompilation/references/verification.md)
 to distinguish target bytes, section layout and source link closure. The compiler
 references give controlled examples for [GCC on MinGW](skills/matching-decompilation/references/compilers/gcc-mingw.md)
 and [Watcom on DOS and Win32](skills/matching-decompilation/references/compilers/watcom.md).
+
+If a search keeps returning the same target, [compare the peer sets and bindings](skills/matching-decompilation/references/permutation.md#avoid-collapsing-independent-outcomes).
+The included read-only diagnostic accepts local field names, so projects can keep their
+current search logs. See the worked example using two exact targets with different peer losses.
 
 ## Review changes across projects
 

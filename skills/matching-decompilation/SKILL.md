@@ -117,13 +117,13 @@ experiments. Read `references/agents.md`.
 | Repeated low-level operation across callers | Test a shared helper and predict spills in an independent caller | `references/helper-recovery.md` |
 | Uncertain C++ field, virtual call or thunk | Trace receiver ownership and test the layout against a second consumer | `references/cpp-recovery.md` |
 | Exact bytes with suspicious source or a proposed cleanup | Audit evidence, semantics and steering separately. Respect frozen peers | `references/source-authenticity.md` |
-| Same residue across many functions | Compare shared declarations, helpers, profile and binding assumptions against passing controls | `references/matching-loop.md` |
-| An unchanged function changes when its neighbours change | TU context. Match in the full TU and restore real declarations and include order | `references/matching-loop.md` + compiler file |
+| Same residue across many functions | Compare shared declarations, helpers, profile and binding assumptions against passing controls | `references/blocker-diagnosis.md` |
+| An untouched peer changes or progress stalls | Replay a common baseline, locate the first unexplained difference and test a competing cause | `references/blocker-diagnosis.md` + compiler file |
+| Search repeats outcomes or misses a peer-safe solution | Vary one decision, compare gains and losses by identity and audit search logs | `references/permutation.md` |
 | Body exact, object or image still wrong | Data ownership, fixups, alignment, TU boundaries, linker or packer order | `references/verification.md` |
 | Assembly-origin program | Real assembler and linker path, OMF and fixup order, explicit UNKNOWN debt | `references/compilers/assemblers.md` |
 | Related port or version exists | Use it for names, types and semantics. Prove ancestry, then rebuild under the target toolchain | `references/reconnaissance.md` |
 | A near-match or certificate has unexplained gaps | Audit skipped paths, repeated reads, missing stores, branch joins and unused debug locals | `references/matching-loop.md` |
-| Progress has stalled | Group outputs by target, peers and layout. Choose a test that would falsify the current explanation | `references/matching-loop.md` |
 | Several agents available | Split work by TU or region, keep one integrator, cap compiler fan-out | `references/agents.md` |
 
 ## Compiler knowledge (load only the file that matches)
