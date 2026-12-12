@@ -26,7 +26,8 @@ with the topic of interest to compare those pins against local branch tips.
 Start with `pop2_recon@527792b:tools/omf.py` for Microsoft 16-bit records. Use
 `pop2_recon@527792b:tests/test_omf.py` for FIXUPP threads, displacement and coverage,
 and `pop2_recon@527792b:tests/test_omf_comdef.py` for the shared external index space.
-For older Borland work, the matching reader survives at `sam_recon@a885611:tools/omf.py`.
+For older Borland work, use `sam_recon@6b88111:tools/omf.py` on the `matching-archive`
+tag. The completed project's main branch retired the matching reader.
 
 **Set checksum policy from producer evidence.** `gp_recon@d685a5c:tools/omf.py` checks the
 record sum. `dostales_recon@fce7479:tests/test_omf.py` covers both computed and omitted
@@ -145,5 +146,5 @@ ledger and acceptance policy under the receiving project's control.
 
 Test child startup, failed job setup and descendant cleanup after timeouts with
 `lemmings_recon@70421ee:tests/test_bounded_process.py`. Windows compiler slots in
-`blood2_recon@bdbda23eb:scripts/build.py` share locks under a checkout. Test two distinct
-roots before claiming a host-wide cap. See `blood2_recon@bdbda23eb:scripts/test_compile_slots.py`.
+`blood2_recon@5150022db015:scripts/build.py` share locks under a checkout. Test two distinct
+roots before claiming a host-wide cap. See `blood2_recon@5150022db015:scripts/test_compile_slots.py`.

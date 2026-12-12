@@ -73,7 +73,11 @@ Provenance manifests are in `C:\tools\provenance\`.
   temporarily). Never use `#line` to fake it.
 - **Host `qsort` reorders tied members.** LINK 5.10.7303's host CRT `qsort` reorders tied ICF and
   archive members, which affects survivors and IAT order. Binding the historical MSVCRT helped in
-  Blood II.
+  Blood II. Compare both hosts per image, holding response inputs fixed. In the VC5 SP3
+  game build the historical host was selected for Object and servers. CShell and CRes kept
+  the stock host provisionally. The all-historical CShell control made a deleting destructor
+  ambiguous (`blood2_recon@5150022db015:docs/toolchain.md`). Check individual survivors
+  before standardizing a host across targets.
 - **A full PE match is a separate project stage.** It needs imports, data placement, resources, the
   Rich count and headers. SB1 US has 90.1% strict coverage of unique game `.text` bytes.
   Its historical-clock relink differs at 121,401 file offsets

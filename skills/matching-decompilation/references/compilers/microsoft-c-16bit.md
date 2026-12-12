@@ -69,17 +69,30 @@ Tools in `C:\tools`:
 
 ## C 7.00 (Win16) rules
 
-The MSC 5 and 6 register and declaration-order rules **do not transfer** to C 7.00. In C 7.00,
-declaration order and `register` hints often change nothing (`simantw`). Its baseline profile is
-`/AL /G2 /Gs /Oelw /NT<group>`.
+**Check the whole unit before selecting flags from fragments.** SimAnt Win16's MSC 7.00
+fragment profile `/AL /G2 /Gs /Oelw /NT<group>` remains valid for its recorded receipts.
+For a new whole unit there, start with `/AL /G2 /Gs /Oegilwz /Ob2 /GA /NT<segment>`, original
+function order and the actual segment name. The compact `/AL /G2 /Oxwz /Ob2 /GA /NT<segment>`
+gave identical OMF on six fixed units. This is a reproducing configuration. The option
+expansions differ and the historical command line remains unknown.
 
-| Rule | Effect | Status |
-|---|---|---|
-| BP homes by read count | Address-taken locals of the same width: more static references get a nearer BP home. On a tie, the first lexical reference wins | Supported |
-| Two SI/DI words | Of three or more competing word locals, at most two receive SI and DI. Loop depth changes the ranking | Supported |
-| Aggregate extent | A used local array or struct keeps its full extent, even members that are never referenced | Verified |
-| Far-segment regions | A call-free region that reads one far segment loads DS once and restores it with `push ss; pop ds` on every exit edge | Supported (71 admitted functions) |
-| Allocator emulation | The real C 7.00 allocator, run under Unicorn, predicted homes on 406 of 406 admitted sources. A simple read-count model fitted 99% of placements but got only 45 of 90 named homes right | Verified technique (`simantw`) |
+The following controls are reported in `simantw_recon@61fdfb0f:docs/msc7-codegen.md`
+(T3, T4, I1, F1G, A5–A11A, X2). Recheck them against the receiving module.
+
+| Question | Discriminating experiment and scope |
+|---|---|
+| A caller is too short despite a separate callee definition | Under `/AL /G2 /Gs /Oeglw /NTSIMANT1_MODULE` compare default, `/Ob1` and `/Ob2` on the same TU. The first two gave 8,494 code bytes. `/Ob2` gave 11,598 and all 4,005 fixups, retaining out-of-line definitions. Private placements were inferred. One shorter fragment inlined the wrong call under `/Ob2`. |
+| A far address or frame home differs | Toggle `/Oz` at the driver with `/Ob2` fixed. In the yard tests this hoisted a far pointer and added four frame bytes. Four other whole units and all 22 unchanged fragment controls were neutral. An isolated fragment negative cannot exclude the option. |
+| Only old fragment spellings need different flags | Two of 22 failed under the whole-unit command and passed using DOS-derived bodies. Removing `/Og` restored the old spellings but broke all six whole units. Test a genuine source alternative before splitting profiles. |
+| A frame or operand order differs | Hold statements fixed. In MakeBalloon under the whole-unit profile, moving `i` last created another range for the same array and changed ENTER from `56h` to `70h`. In red_nest, extern order reversed six fixup pairs without moving public offsets. Neither establishes the MSC 5.10 name hash. |
+| A local appears to need a larger home | Used arrays and structs kept their full extent in L7/L8. Check interference and overlapping homes before inferring an extra field from a gap. |
+| Competing locals | Reference counts help on simple shapes. A lexical model fitted 5,872 of 5,928 lab placements but only 45 of 90 named placements in admitted functions. Inspect generated ranges, loop depth, addressing roles and lifetime overlap. The emulated compiler reproduced 406 of 406 test objects. That measures object reproduction, not predictive accuracy of the heuristic. |
+| A far segment register seems to need manual setup | In 71 admitted functions a call-free single-segment region loaded DS once and restored it with `push ss` then `pop ds` on exit. Check each exit and any intervening call before generalizing. |
+
+See the [project interface](../project-interface.md) for how to distinguish a trial from
+publication. The `/Ob2` pilot explicitly limits its proof to a strongly supported member
+(`simantw_recon@61fdfb0f:evidence/experiments/ob2-pilot/simant1/REPORT.md`).
+The operational profile is recorded in `simantw_recon@61fdfb0f:AGENTS.md`.
 
 ## Linkers and packers
 

@@ -36,7 +36,7 @@ Use `python tools/check_skill.py --review` to identify cited files that differ o
 | rayman | `rayman_recon@d94c233` | DOS PMODE/W PMW1 | Watcom 10.6 profile (reproducing) | 1,602 STRICT and 223 NEAR_MATCH records in `config/units.json`. Original repacks exactly. Linked source image differs |
 | sam | `sam_recon@b612621` | DOS MZ ×3, LZEXE 0.91 | TP 5.0 (identified), TASM 1.0 | Accepted with documented residue (object holes) |
 | simant | `simant_recon@4f5a320` | DOS MZ plus RTLink overlays | MSC 6.00AX (identified), MASM 5.10 | Strict TUs. Source build is semantically verified |
-| simantw | `simantw_recon@a5315054dfaa` | Win16 NE | C 7.00 (reproducing), LINK 5.30 | The manifest separates byte-matched code, semantic candidates and data. Hybrid image includes RAW debt |
+| simantw | `simantw_recon@61fdfb0f` | Win16 NE | C 7.00 (reproducing), LINK 5.30 | The manifest separates byte-matched code, semantic candidates and data. Hybrid image includes RAW debt |
 | stunts | `stunts_recon@b4a70de` | DOS MZ, EXEPACK | MSC 5.10 (reproducing), one TU under MSC 6.00, MASM 5.10 | HYBRID_EXACT with zero raw debt. Natural link open |
 | t602 | `t602_recon@3c87a8c` | DOS DPMI NE | BP 7.0 `-CP` (identified) | Strict application and library ranges recorded separately. Whole segments open |
 | tales | `tales_recon@53b92b1` | Amiga hunk with overlays | Aztec C 3.6a (reproducing) | 282 functions. Natural hunk topology |

@@ -42,10 +42,10 @@ Projects that drew these lines well:
   identical-code folds. In SB1 US the verifier emitted 411 records for 407 unique accepted
   strict bodies. The six folded aliases added no bytes. The two standalone certificates
   were separate again (`blupi_recon@61c96b3:docs/STATUS.md`).
-- Check what a summary counts. In the cited snapshot the game function total includes
-  `_InitApplicationStuff` and `_CountUpdate`, both marked `SEMANTIC_CANDIDATE`. Count
-  `BYTE_MATCHED_RECONSTRUCTION` records separately from semantic candidates and data
-  (`simantw_recon@a5315054dfaa:docs/progress.json`, `simantw_recon@a5315054dfaa:src/recovery.json`).
+- Check what a summary counts. Of 1,130 game functions, 1,129 carry
+  `BYTE_MATCHED_RECONSTRUCTION` and `_InitApplicationStuff` carries `SEMANTIC_CANDIDATE`.
+  The other 739 target records are data. Count by proof kind and build
+  (`simantw_recon@61fdfb0f:docs/progress.json`, `simantw_recon@61fdfb0f:src/recovery.json`).
 - Compare the section map independently. In one i386 COFF TU all 82 functions matched
   individually while eight starts differed. The section check used the COFF auxiliary
   symbol's logical length, excluding file alignment beyond the contribution
