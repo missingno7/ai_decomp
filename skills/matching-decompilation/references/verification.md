@@ -19,8 +19,8 @@ Use names like these, or the project's own equivalents. Never let a lower level 
 | FULL FILE | The packed or final file hash equals the oracle | Original source spelling or names |
 | EQUIVALENT (separate axis) | Document the observed behavior, model assumptions, excluded paths and unresolved differences | Strict bytes or behavior outside the checked scope |
 
-Provenance labels are a separate axis: NATURAL source versus STEERED source (source chosen only to
-influence the compiler; see `matching-loop.md`). Both pass the same byte gate.
+Assess [source provenance](source-authenticity.md) separately. Apply the same byte test to
+natural and steered source. Projects can impose additional rules on what they publish.
 
 Projects that drew these lines well:
 

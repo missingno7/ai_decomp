@@ -52,6 +52,36 @@ multiplies conflicts and supervision cost:
   named HEAD. In DuckTales Amiga two workers solved the same dependency independently, and a
   CRLF rewrite turned 9 real edits into a 936-line diff.
 
+## Integrate a result after the baseline moves
+
+Use the [local command map](project-interface.md). A worker's successful trial belongs to
+its original baseline. Keep the target source hash, header and profile identities, candidate
+patch, accepted peer set and storage assumptions with the result.
+
+1. Compare the worker's base with the current source, including pending local changes.
+   If a previous integration already solved the target, keep only new evidence or a
+   separately testable improvement. Never replay a stale whole TU over newer work.
+2. Rebuild the current baseline before applying the candidate in scratch. If an accepted
+   control fails, resolve that independent problem first. When a patch no longer applies
+   uniquely, reconstruct its intent against the new input and recheck the prediction.
+3. Compare the new trial to the **current unmodified baseline** before updating any state.
+   Keep the old comparison for diagnosis. If needed, replay this small matrix.
+
+| Comparison | What it isolates |
+|---|---|
+| Old baseline vs old trial | Reproducibility of the worker's gain |
+| Old baseline vs current baseline | Changes introduced by intervening work |
+| Current baseline vs current trial | Marginal effect of this candidate, including previously unrelated peers |
+
+A changed score in an unproved neighbor is a clue. Loss of any accepted match, binding,
+storage owner or other required guarantee blocks publication, even in an untouched file.
+Compare identities. One gained and one lost function can leave the total unchanged.
+
+**Publish** only through the current fresh gate, including any required link and test steps.
+If inputs moved during the check, discard that verdict and retry on the new base. On
+interruption use the project's recovery path. Confirm the post-publication state before
+starting the next integration. Count only gains that survive this step.
+
 ## Choose work and measure the result
 
 Use parallel workers only when authorized and supported in the current environment.
@@ -69,12 +99,11 @@ available runner and resource limits. A working directory alone gives no isolati
   reproduce the same wrong binding. Ask the reviewer for a counterexample or an
   independent source of the address.
 
-## Do not build
+## Avoid unnecessary infrastructure
 
 - Queues, cards, epochs, reopen ceremonies or readiness gates.
 - Attempt quotas or retry ladders.
 - Model-tier escalation rules.
-- Lease databases.
 - Several competing status ledgers.
 - Hot per-function transcripts.
 

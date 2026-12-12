@@ -61,10 +61,10 @@ reconstruct only what really needs reconstructing.**
 
 ## Workflow
 
-**Joining an existing project?** Use its canonical state file and acceptance gate. Do not create a
-second ledger, lock or verifier. When narrative docs (status, handoff) disagree with the canonical
-state, report the discrepancy. Check the pinned inputs and accepted records. If authorised,
-reproduce the gate before calling a historical result current. Use the steps below to fill gaps.
+**Joining an existing project?** Map its commands with `references/project-interface.md`.
+Use its canonical state file and gate. Do not create a second ledger, lock or verifier.
+Report discrepancies between narrative docs and the canonical state. Check pinned inputs and
+accepted records. If authorized, reproduce the gate before calling a historical result current.
 
 **0. Reconnaissance (do this before any decompilation).** Look for evidence that removes work:
 original or partial source releases, SDKs and libraries, symbols (DWARF, CodeView/PDB paths, MAP,
@@ -124,7 +124,7 @@ experiments. Read `references/agents.md`.
 | Assembly-origin program | Real assembler and linker path, OMF and fixup order, explicit UNKNOWN debt | `references/compilers/assemblers.md` |
 | Related port or version exists | Use it for names, types and semantics. Prove ancestry, then rebuild under the target toolchain | `references/reconnaissance.md` |
 | A near-match or certificate has unexplained gaps | Audit skipped paths, repeated reads, missing stores, branch joins and unused debug locals | `references/matching-loop.md` |
-| Several agents available | Split work by TU or region, keep one integrator, cap compiler fan-out | `references/agents.md` |
+| Parallel work authorized or a worker's baseline changed | Split by ownership, replay against current inputs and protect accepted peers | `references/agents.md` |
 
 ## Compiler knowledge (load only the file that matches)
 

@@ -44,9 +44,9 @@ Use `python tools/check_skill.py --review` to identify cited files that differ o
 ## External methodology
 
 The [lemiur skill collection](https://github.com/lemiur/Game-Decompilation-Skill-For-Claude/tree/104a9bf15cfca76a074824eb3b5ba94e964f94f0/.claude/skills)
-informed source review, helper discovery in exact callers, diagnosis and variant selection. The
-binary result and source assessment remain independent. Project evidence above supplies the
-compiler observations. The local Git checker covers sibling repositories only.
+informed source review, helper discovery in exact callers, diagnosis, variant selection and the
+mapping of project commands. The binary result and source assessment remain independent.
+Project evidence above supplies the compiler observations. The local Git checker covers sibling repositories only.
 
 Superseded material is not part of this skill. The ai_decomp research catalogs of 2026-09 (Stunts,
 SimAnt Win16, Icy Tower predecessor, Empires snapshots) are in ai_decomp's git history before the

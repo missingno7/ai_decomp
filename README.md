@@ -8,6 +8,15 @@ Use this skill to choose a tool, understand where related implementations disagr
 carry a correction from one project to another. Each reconstruction keeps its own pinned
 inputs, local build and acceptance gate. The guidance works without sibling checkouts.
 
+## Start or join a reconstruction
+
+[Map the local commands](skills/matching-decompilation/references/project-interface.md)
+for context, trials, verification and publication. Worked examples cover both a fragment-based
+workflow and a whole translation unit. Keep accepted results and source quality separate
+when [reviewing exact functions](skills/matching-decompilation/references/source-authenticity.md).
+If another change landed during a trial, [compare it against the current baseline](skills/matching-decompilation/references/agents.md#integrate-a-result-after-the-baseline-moves)
+before merging.
+
 ## Before building or replacing a tool
 
 Start with [tool selection and compatibility checks](skills/matching-decompilation/references/reuse.md).
@@ -38,6 +47,7 @@ zero checksums. A receiving project's tests can call `check_reader` with a local
 skills/matching-decompilation/
   SKILL.md                    entry point: invariants, workflow, decision table
   references/
+    project-interface.md      map existing commands, side effects and authority
     reuse.md                  select a tool by problem, check its limits and test a correction
     reconnaissance.md         find source, symbols, libraries and related builds before decompiling
     toolchain.md              identify, acquire, pin and run historical tools (C:\tools, runners)
@@ -83,7 +93,8 @@ and [Watcom on DOS and Win32](skills/matching-decompilation/references/compilers
 
 If a search keeps returning the same target, [compare the peer sets and bindings](skills/matching-decompilation/references/permutation.md#avoid-collapsing-independent-outcomes).
 The included read-only diagnostic accepts local field names, so projects can keep their
-current search logs. See the worked example using two exact targets with different peer losses.
+current search logs. The worked example compares two exact candidates for one target with
+different peer losses.
 
 ## Review changes across projects
 
