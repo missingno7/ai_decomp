@@ -1,6 +1,6 @@
 ---
 name: matching-decompilation
-description: Historical matching decompilation. Rebuilds an original DOS, Win16, Win32, DOS-extender or Amiga executable byte-for-byte from reconstructed C, C++, Pascal or assembly using its original toolchain. Use when starting or running a matching reconstruction, identifying a historical compiler, linker or packer, building a strict binary oracle and verifier, diagnosing why equivalent source compiles to different bytes, or planning parallel matching work. Not for source ports, modernization or behaviour-only reimplementation.
+description: Historical matching decompilation. Rebuilds an original DOS, Win16, Win32, DOS-extender or Amiga executable byte-for-byte from reconstructed C, C++, Pascal or assembly using its original toolchain. Use when starting or running a matching reconstruction, identifying a historical compiler, linker or packer, building a strict binary oracle and verifier, diagnosing why equivalent source compiles to different bytes, reviewing source authenticity, recovering inline helpers or C++ layouts, or planning parallel matching work. Not for source ports, modernization or behaviour-only reimplementation.
 ---
 
 # Matching decompilation
@@ -97,7 +97,8 @@ Add a known failing control for each new diagnostic.
 
 **4. Matching loop.** Pick a target and gather its context. State a hypothesis that predicts a
 specific byte effect. Compile it in the full TU. Compare, classify the mismatch, record the result,
-and promote through the gate. Read `references/matching-loop.md`.
+and promote through the gate. Assess source provenance separately from the binary result.
+Read `references/matching-loop.md`.
 
 **5. Check wider boundaries.** Verify whole sections and data ownership. Track source link
 closure, linked layout and repacking as separate results.
@@ -113,6 +114,9 @@ experiments. Read `references/agents.md`.
 | New binary, nothing known | Inventory variants, embedded strings and debug data, runtime and packer. Search for related source | `references/reconnaissance.md` |
 | Packed (LZEXE, EXEPACK, PKLITE, PMW1) | Decode, verify against the stub, test repacking reproducibility | `references/verification.md` |
 | Compiler unknown or ambiguous | Compare runtime members and startup, then run discriminating probes on real functions | `references/toolchain.md` |
+| Repeated low-level operation across callers | Test a shared helper and predict spills in an independent caller | `references/helper-recovery.md` |
+| Uncertain C++ field, virtual call or thunk | Trace receiver ownership and test the layout against a second consumer | `references/cpp-recovery.md` |
+| Exact bytes with suspicious source or a proposed cleanup | Audit evidence, semantics and steering separately. Respect frozen peers | `references/source-authenticity.md` |
 | Same residue across many functions | Compare shared declarations, helpers, profile and binding assumptions against passing controls | `references/matching-loop.md` |
 | An unchanged function changes when its neighbours change | TU context. Match in the full TU and restore real declarations and include order | `references/matching-loop.md` + compiler file |
 | Body exact, object or image still wrong | Data ownership, fixups, alignment, TU boundaries, linker or packer order | `references/verification.md` |

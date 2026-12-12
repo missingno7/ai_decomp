@@ -41,6 +41,13 @@ Use `python tools/check_skill.py --review` to identify cited files that differ o
 | t602 | `t602_recon@3c87a8c` | DOS DPMI NE | BP 7.0 `-CP` (identified) | Strict application and library ranges recorded separately. Whole segments open |
 | tales | `tales_recon@53b92b1` | Amiga hunk with overlays | Aztec C 3.6a (reproducing) | 282 functions. Natural hunk topology |
 
+## External methodology
+
+The [lemiur skill collection](https://github.com/lemiur/Game-Decompilation-Skill-For-Claude/tree/104a9bf15cfca76a074824eb3b5ba94e964f94f0/.claude/skills)
+informed the source review and the search for missing abstractions in exact callers. Here the
+binary result and source assessment remain independent. Project evidence above supplies the
+compiler observations. The local Git checker covers sibling repositories only.
+
 Superseded material is not part of this skill. The ai_decomp research catalogs of 2026-09 (Stunts,
 SimAnt Win16, Icy Tower predecessor, Empires snapshots) are in ai_decomp's git history before the
 2026-10 consolidation.

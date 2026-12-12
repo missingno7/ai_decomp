@@ -166,24 +166,8 @@ binding rules alongside the compiler, profile and ABI. Examples from the pinned 
 
 Always re-run the accepted controls after a profile change.
 
-**Mine for inline helpers.** Collect fixup-free byte windows (12–20 bytes) from the oracle. Find
-those that recur in many functions and occur **only** in non-matching ones. Such a window is
-a candidate for a shared helper. Compare ordinary compiler idioms and library code first.
-Look for these signs.
-
-- the same registers and jump distances at every site;
-- constants routed through registers instead of immediates (`mov cl,1; sar ax,cl`, or
-  `xor ebx,ebx; cmp eax,ebx`);
-- 1/0 results materialized and then tested.
-
-Where the project permits evidence-backed assembly, reconstruct the helper and its register
-contract from several independent call sites. Predict the *surrounding* allocation on a held-out site. That includes spills and reloads caused
-by the helper's clobber list. In one project this turned a parked "unexpressible idiom" family of
-81 functions into one hypothesis. The first rollout made 15 of them strict with no regressions
-(`rayman`, see `compilers/watcom.md`).
-
-Whether inline helpers are acceptable source is a project decision. Gate it on evidence, like
-hand-written assembly.
+For a repeated idiom, [test a shared helper](helper-recovery.md) against both matched and
+blocked callers. Predict the effects outside the sequence on a caller held back from inference.
 
 ## Stalls: diagnose, then decide
 
@@ -243,22 +227,9 @@ What then:
 
 ## Natural and steered source
 
-Source is natural when it reflects plausible original code. It is steered when it exists only to
-push the compiler: a dead guard, a dummy declaration, a padding declaration, or an order chosen to
-hit a hash.
-
-- Prefer genuine evidence: real headers and include order, DWARF scopes, source from related
-  projects.
-- Blood II and Blupi treat synthetic declaration-count filler as diagnostic only and forbid
-  keeping it.
-- If a steered construct stays in canonical source, label it (SimAnt Win16 uses EXACT_STEERED;
-  Icy Tower records dead-guard steering in `evidence/observations.json`). Do not count it as
-  recovered original source.
-- Prove a guard redundant on every reaching path before keeping it. Check volatile reads,
-  side effects, aliasing and defined arithmetic. A compiler deleting the guard provides
-  evidence about emitted code only.
-- Dead stores and no-code wrappers usually disappear before allocation (VC5 C2). They are a weak
-  lever anyway.
+[Review source authenticity](source-authenticity.md) independently of the strict verdict.
+Check project policy first. Blood II and Blupi forbid synthetic declaration-count filler.
+SimAnt Win16 labels steering with `EXACT_STEERED`. Icy Tower records it separately.
 
 ## Recording rules and negatives
 

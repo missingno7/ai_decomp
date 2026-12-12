@@ -43,6 +43,9 @@ skills/matching-decompilation/
     toolchain.md              identify, acquire, pin and run historical tools (C:\tools, runners)
     verification.md           oracles, formats, proof levels, relocations, the minimal verifier
     matching-loop.md          experiments, residue classification, stalls, natural/steered source
+    source-authenticity.md    review exact bodies and distinguish evidence from steering
+    helper-recovery.md        test repeated operations across callers and compiled output
+    cpp-recovery.md           recover object layout, receiver adjustments and dispatch
     agents.md                 when parallel agents help, isolation, handoffs, measuring outcomes
     compilers/*.md            per-toolchain rules: Borland C/Pascal, MSC 16-bit, MSVC/Intel,
                               Watcom, GCC/MinGW, Aztec, assemblers
