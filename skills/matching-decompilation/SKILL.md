@@ -72,8 +72,10 @@ SYM), embedded source paths and banners, runtime libraries, earlier or later ver
 and console versions, sibling games on the same engine, and community decompilations. Check every
 oracle variant before choosing one. Read `references/reconnaissance.md`.
 
-**Before writing or replacing a tool**, read the relevant section of `references/reuse.md`.
-Choose by format, producer and proof scope. Test the applicable counterexample locally.
+**Before writing or replacing a tool, and before repeating an idea**, ask the registry:
+`python scripts/registry.py find --for compiler:watcom-10.6 format:omf`, `show ID`, `tried WORDS`. It names
+the best known implementation, its limits and a control that must fail. Then read the relevant section of
+`references/reuse.md`. Choose by format, producer and proof scope. Test the applicable counterexample locally.
 Keep project-specific bindings and acceptance decisions in the target gate.
 
 **1. Oracle and format.** Triage the file first: is there an overlay tail, an executable packer, or
@@ -119,6 +121,7 @@ experiments. Read `references/agents.md`.
 | Exact bytes with suspicious source or a proposed cleanup | Audit evidence, semantics and steering separately. Respect frozen peers | `references/source-authenticity.md` |
 | Same residue across many functions | Compare shared declarations, helpers, profile and binding assumptions against passing controls | `references/blocker-diagnosis.md` |
 | An untouched peer changes or progress stalls | Replay a common baseline, locate the first unexplained difference and test a competing cause | `references/blocker-diagnosis.md` + compiler file |
+| Program right, cause in the body, several natural spellings | Write the alternatives as a template and let a batched search combine them | `references/template-search.md` |
 | Search repeats outcomes or misses a peer-safe solution | Vary one decision, compare gains and losses by identity and audit search logs | `references/permutation.md` |
 | Body exact, object or image still wrong | Data ownership, fixups, alignment, TU boundaries, linker or packer order | `references/verification.md` |
 | Assembly-origin program | Real assembler and linker path, OMF and fixup order, explicit UNKNOWN debt | `references/compilers/assemblers.md` |
@@ -130,7 +133,7 @@ experiments. Read `references/agents.md`.
 
 `references/compilers/`: `borland-c.md` (Turbo C 2.0, Turbo C++ 1.00), `borland-pascal.md`
 (TP 5.0 to BP 7.0), `microsoft-c-16bit.md` (MSC 5.x/6.x/7, QuickC, LINK, RTLink),
-`msvc-win32.md` (VC5/VC6, Intel C 2.4/3.0), `watcom.md` (10.x DOS/4GW, PMODE/W and Win32 PE),
+`msvc-win32.md` (VC5/VC6, Intel C 2.4/3.0), `watcom.md` (9.5 to 11.0, DOS/4GW, PMODE/W and Win32 PE),
 `gcc-mingw.md` (TDM GCC 4.4.1), `aztec-amiga.md`, `assemblers.md` (TASM/MASM/NASM,
 assembly-origin programs).
 
@@ -145,7 +148,8 @@ Win32 target and Watcom/Pascal targets.
 ## Contributing back
 
 When a port fixes a shared tool, trace the affected variants. Bring the smallest failing case
-and its corrected verdict back to `references/reuse.md` or the appropriate compiler reference.
+and its corrected verdict back to the registry entry or the appropriate compiler reference. Record a failed
+idea in `registry/tried.toml` with its scope and what would justify a new attempt.
 Record which revisions were inspected, which tests actually ran and which cases remain open.
 
 When a project establishes a reusable fact, add it to the matching reference file as one row or

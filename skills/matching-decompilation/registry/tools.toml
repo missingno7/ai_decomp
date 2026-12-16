@@ -1,0 +1,735 @@
+# Which implementation to start from, per problem. Authored by hand; query it with scripts/registry.py.
+# status: recommended (best known for its scope, with evidence and tests), validated (works where it was built),
+# experimental, superseded. An absent dimension (language, arch, format, compiler) means "does not depend on it".
+# Numbers are the projects' own unless `evidence` says they were recomputed or measured here.
+
+# ---- object and executable formats
+
+[[tools]]
+id = "omf-16bit-msc"
+family = "format-reader"
+status = "recommended"
+what = "Strict 16-bit OMF reader: FIXUPP threads, COMDEF, shared external index, checksums"
+arch = ["x86-16"]
+format = ["omf"]
+refs = ["pop2_recon@527792b:tools/omf.py"]
+tests = ["pop2_recon@527792b:tests/test_omf.py", "pop2_recon@527792b:tests/test_omf_comdef.py"]
+evidence = "Used by every accepted PoP2 unit; most fixup semantics and negative tests of six related readers"
+limits = "Refuses fixups anchored to LIDATA and refuses a legal omitted (zero) checksum"
+control = "scripts/omf_controls.py; then change one FIXUPP displacement and expect a failure"
+combine = "CodeView, LEXTDEF and BAKPAT from simantw tools/omf.py; LIDATA positions from gp tools/omf.py; checksum states from dostales tools/omf.py"
+
+[[tools]]
+id = "omf-borland"
+family = "format-reader"
+status = "recommended"
+what = "16-bit OMF reader for Borland C and Pascal: framing, truncation, optional checksums, communals"
+arch = ["x86-16"]
+format = ["omf"]
+compiler = ["borland"]
+refs = ["sam_recon@a885611:tools/omf.py", "duke1_recon@04ff1c0:tools/compare.py"]
+tests = ["duke1_recon@04ff1c0:tests/test_compare.py", "sam_recon@a885611:tests/test_asmproof.py"]
+evidence = "Carried three Duke EXEs to exact packed files (duke1 compare.validate_object) and Sam's whole-program build"
+limits = "On matching-archive branches only. Dave and Empires carry older forks without these checks"
+control = "Corrupt a checksum, drop a fixup, rebind a call: each must fail"
+
+[[tools]]
+id = "omf-watcom"
+family = "format-reader"
+status = "recommended"
+what = "32-bit Watcom and TASM OMF reader: COMDAT, TASM LOC=5, rejects truncation and bad checksums"
+arch = ["x86-32"]
+format = ["omf"]
+compiler = ["watcom", "tasm"]
+refs = ["mdk_recon@f365f89:tools/omf.py"]
+tests = ["rayman_recon@4cbcc92:tests/test_tasm.py"]
+evidence = "Every MDK gate run. The LOC=5 tests live in Rayman, not in MDK"
+limits = "Callers must check `unsupported`. No Borland VIRDEF (ke4 tools/omf.py has it). Accepts LEDATA that overruns its segment, as do its five siblings"
+control = "Truncate a record and expect rejection; run both LOC=5 widths"
+
+[[tools]]
+id = "pe-coff-kernel"
+family = "format-reader"
+status = "recommended"
+what = "Small strict COFF and PE readers with a function matcher and the broadest hostile-input suite"
+arch = ["x86-32"]
+format = ["coff", "pe"]
+refs = ["jazz2_recon@4f55efd:tools/coff.py", "jazz2_recon@4f55efd:tools/pe.py", "jazz2_recon@4f55efd:tools/match.py"]
+tests = ["jazz2_recon@4f55efd:tests/test_proof.py"]
+evidence = "Synthetic proof suite only: the project has no accepted function yet"
+limits = "No ICF, EH funclets or data owners. Take those from verify-vc5-multi-image and verify-msvc9-eh"
+control = "Its own suite, then one real function with a float literal"
+
+[[tools]]
+id = "coff-comdat-reader"
+family = "format-reader"
+status = "validated"
+what = "Short i386 COFF reader that returns one /Gy COMDAT per function: the piece a batch scorer needs"
+format = ["coff"]
+refs = ["hercules_recon@8976151:scripts/coff.py", "hercules_recon@8976151:scripts/masked.py"]
+tests = ["hercules_recon@8976151:tests/test_masked_units.py"]
+evidence = "Carries 1,442 relocated acceptances"
+limits = "Refuses any section that does not hold exactly one function at offset 0"
+control = "Bind one symbol to two addresses and expect a conflict"
+
+[[tools]]
+id = "le-reader"
+family = "format-reader"
+status = "validated"
+what = "DOS/4GW LE reader with page, object and fixup tables"
+arch = ["x86-32"]
+format = ["le"]
+refs = ["kegg_recon@3f53b59:tools/le.py"]
+evidence = "Byte-exact source-linked Kegg image. ke4 has the identical file, so the two are one confirmation"
+limits = "DOS/4GW flavour, no tests of its own. Cross-check with lameduke tools/le.py, which accounts for every byte"
+control = "Page-crossing fixup, conflicting duplicate, swapped pages"
+
+[[tools]]
+id = "mz-file-compare"
+family = "format-reader"
+status = "validated"
+what = "3 KB MZ comparison that separates header, image, ordered relocations and file equality"
+arch = ["x86-16"]
+format = ["mz"]
+refs = ["cervii_recon@8390a56:scripts/mz.py"]
+evidence = "Full-file match of CERVII"
+limits = "No overlays beyond raw tail bytes. No negative controls in its repository"
+control = "Swap two relocations, then duplicate one"
+
+[[tools]]
+id = "lzexe-091"
+family = "packer"
+status = "recommended"
+what = "LZEXE 0.91 decode, stub emulation as cross-check, and repacking with the original packer"
+arch = ["x86-16"]
+format = ["mz"]
+refs = ["sam_recon@a885611:tools/lz91.py", "duke1_recon@04ff1c0:tools/lz91_emulate.py", "duke1_recon@04ff1c0:tools/repack.py"]
+tests = ["duke1_recon@04ff1c0:tests/test_oracle.py"]
+evidence = "Exact packed files for three Duke episodes"
+limits = "Sam, Duke and Dave disagree on maximum allocation. Only an exact repack decides"
+control = "A finite maximum and 0xFFFF, both repacked"
+
+[[tools]]
+id = "exepack-link365"
+family = "packer"
+status = "validated"
+what = "EXEPACK decode and the ordinary LINK 3.65 plus EXEPACK rebuild"
+arch = ["x86-16"]
+format = ["mz"]
+compiler = ["msc"]
+refs = ["stunts_recon@c4adf64:tools/exepack.py", "stunts_recon@c4adf64:tools/histbuild.py", "gp_recon@d685a5c:tools/exepack/verify_stub.py"]
+evidence = "Stunts reports BUILT_EXACT: image, 2,588 ordered relocations and packed file"
+limits = "Library member order comes from the image; 49 pairs are unconstrained. dostales tools/exepack.py is the only decoder for the 16-byte stub"
+control = "Emulate the original stub and compare with the decoder"
+
+[[tools]]
+id = "rtlink-overlays"
+family = "packer"
+status = "recommended"
+what = "RTLink overlay expansion, manager fixups and the relocation-order hash model"
+arch = ["x86-16"]
+format = ["mz", "rtlink"]
+refs = ["pop2_recon@527792b:tools/overlay_expand.py", "pop2_recon@527792b:tools/rtlink_fixups.py", "simant_recon@af2d293:evidence/toolchain/rtlink-order/model.py"]
+tests = ["pop2_recon@527792b:tests/test_rtlink_fixups.py"]
+evidence = "22 held-out links (10,680 relocations) in simant; 960 root and 749 overlay relocations in pop2"
+limits = "A whole program also needs the linker's symbol-id order, which nobody models yet"
+control = "A compressed and a stored overlay; two field kinds that name one symbol"
+
+# ---- compiling
+
+[[tools]]
+id = "cc-wrapper-watcom"
+family = "compile"
+status = "recommended"
+what = "Hashed Watcom wrapper: locked inputs, include-tree digest, fixed working-directory length, shared cache"
+compiler = ["watcom"]
+refs = ["mdk_recon@f365f89:tools/cc.py"]
+tests = ["mdk_recon@f365f89:tools/test_gate.py"]
+evidence = "Replayed 115 TUs and 1,133 strict functions (research/q11/REPORT.md)"
+limits = "0.24 s of a 0.33 s compile is re-hashing"
+control = "Edit an included header and expect a miss"
+
+[[tools]]
+id = "cc-wrapper-msvc"
+family = "compile"
+status = "recommended"
+what = "Isolated cl.exe run: private scratch, compile slots, scrubbed environment, hashed headers and libraries, object cache"
+compiler = ["msvc"]
+refs = ["jazz2_recon@4f55efd:tools/cl.py", "blood2_recon@26cae3d:scripts/agent/scratch.py"]
+tests = ["blood2_recon@26cae3d:scripts/agent/test_scratch_cache.py"]
+evidence = "Blood II's path-independent cache: 189 objects in two roots, equal apart from 35 COFF timestamps"
+limits = "Blood II's compile slots are per checkout although the docstring says machine-wide"
+control = "Edit a nested header: it must miss. Use __FILE__: it must not be shared"
+
+[[tools]]
+id = "msvc-files-per-run"
+family = "compile"
+status = "validated"
+what = "Batch VC5 candidates as many complete files in one cl run: the code equals a solo compile. Renamed copies in one file do not"
+language = ["c", "c++"]
+compiler = ["msvc-5"]
+refs = ["blood2_recon@26cae3d:docs/vc5_phase_model.md"]
+evidence = "Measured here: 960 of 960 equal in 16 settings, on SP3 and again on RTM. About 50 files/s per cl, 260 to 410/s with 16 (with windows.h 15 and 80). Reproduce: python tools/probes/vc5.py batching"
+limits = "Four synthetic functions, /O2 /Gy. Repeat with the project's accepted functions and flags"
+control = "Every accepted function of the unit scores 0 in the batch"
+
+[[tools]]
+id = "c7-pass-emulator"
+family = "compile"
+status = "validated"
+what = "Runs the unmodified C 7.00 passes under Unicorn, about 0.2 s per compile, and exposes allocator state"
+language = ["c"]
+arch = ["x86-16"]
+compiler = ["msc-7.00"]
+refs = ["simantw_recon@d2bf055:tools/c2_emu.py", "simantw_recon@d2bf055:tools/alloc_trace.py", "simantw_recon@d2bf055:tools/regalloc_model.py"]
+tests = ["simantw_recon@d2bf055:tests/test_c2_emu.py"]
+evidence = "406 of 406 admitted objects equal to the DOSBox service; 933 of 936 final registers read out"
+limits = "That study predates the final /Ob2 /GA /Zi command line. Confirm hits with the real service"
+control = "One admitted object per profile"
+
+[[tools]]
+id = "dos-compile-cache"
+family = "compile"
+status = "recommended"
+what = "Content-addressed DOS compile harness that coalesces identical requests and can force a fresh run"
+arch = ["x86-16"]
+refs = ["duke1_recon@04ff1c0:tools/tcc.py", "duke1_recon@04ff1c0:tools/toolchain.py"]
+tests = ["duke1_recon@04ff1c0:tests/test_cache_db.py"]
+evidence = "Three exact Duke EXEs; cloned by sam, empires, dave and m602"
+limits = "Acceptance must use fresh=True. dave tools/tcc_batch.py is faster for flag sweeps"
+control = "Change one tool byte or flag and expect a miss"
+
+# ---- verification and publication
+
+[[tools]]
+id = "verify-vc5-multi-image"
+family = "verify"
+status = "recommended"
+what = "Strict COFF/PE verifier: reference binding, IAT, ICF, float pool values, duplicate copies, several images per source"
+arch = ["x86-32"]
+format = ["coff", "pe"]
+refs = ["blood2_recon@26cae3d:scripts/engverify.py", "blood2_recon@26cae3d:scripts/coff.py"]
+tests = ["blood2_recon@26cae3d:scripts/test_engverify_fp.py"]
+evidence = "5,420 strict rows in 8 images (recounted here; rows include duplicate copies)"
+limits = "Bound to the repository's manifest. Tiny repeated bodies stay ambiguous"
+control = "Same code and address, wrong float literal: must fail"
+
+[[tools]]
+id = "verify-msvc9-eh"
+family = "verify"
+status = "validated"
+what = "Function comparator that also places and compares C++ unwind funclets, EH handlers, ICF aliases and pooled literals"
+language = ["c++"]
+arch = ["x86-32"]
+format = ["coff", "pe"]
+compiler = ["msvc-9", "msvc-8"]
+external = ["https://github.com/momusdigital/fnv_decomp/blob/091be58e3187654bc499bb8827dd26da43e92f06/tools/build_and_match.py", "https://github.com/momusdigital/fnv_decomp/blob/091be58e3187654bc499bb8827dd26da43e92f06/tools/compare.py"]
+evidence = "The project claims 70,611 functions and 1,954 EH tails. Code read here, not run"
+limits = "Function bytes at known addresses, not a linked image. VC5 names and places EH data differently: port the idea, not the section names"
+control = "Change one destructor that only unwinding calls"
+
+[[tools]]
+id = "oracle-free-change-check"
+family = "verify"
+status = "experimental"
+what = "Builds base and change, then requires every affected function to compile to the same bytes at the same address. Checks renames and cleanup without the original binary"
+format = ["coff", "pe"]
+external = ["https://github.com/momusdigital/fnv_decomp/blob/091be58e3187654bc499bb8827dd26da43e92f06/tools/compare_builds.py"]
+evidence = "The pull request check of a project with 2,989 units. Code read here, not run"
+limits = "Only as good as the base, which must have been proved against the oracle. Needs a recipe that names every symbol address"
+control = "A rename passes; changing one constant fails"
+
+[[tools]]
+id = "verify-le-watcom"
+family = "verify"
+status = "recommended"
+what = "Strict LE function verifier with literal, constant-pool and BSS proofs"
+arch = ["x86-32"]
+format = ["omf", "le"]
+compiler = ["watcom"]
+refs = ["lameduke_recon@1d92453:tools/match.py"]
+tests = ["lameduke_recon@1d92453:tests/test_match.py"]
+evidence = "Best negative-control suite of the six Watcom projects"
+limits = "Treats data holes as zero because WLINK 9.5 writes zeros. Prove that again for another linker"
+control = "Its own mutation tests"
+
+[[tools]]
+id = "whole-image-raw-debt"
+family = "verify"
+status = "validated"
+what = "Source-linked image with explicit raw debt that is reduced to zero"
+arch = ["x86-32"]
+format = ["le"]
+compiler = ["watcom"]
+refs = ["kegg_recon@3f53b59:tools/image.py", "kegg_recon@3f53b59:tools/omfwrite.py", "kegg_recon@3f53b59:docs/verification.md"]
+evidence = "71 linked objects, raw debt 0, 8 negative and 4 positive controls"
+limits = "Raw objects hold original bytes: scaffolding, never match credit"
+control = "Splice a wrong stub and expect the image to fail"
+
+[[tools]]
+id = "ne-pascal-harness"
+family = "verify"
+status = "recommended"
+what = "Range comparator for BP7 DPMI programs: a relocation counts only with separate identity evidence"
+language = ["pascal"]
+arch = ["x86-16"]
+format = ["ne"]
+refs = ["jazz_recon@8670ac9:tools/compare.py", "jazz_recon@8670ac9:tools/package.py"]
+tests = ["jazz_recon@8670ac9:tools/selftest_compare.py"]
+evidence = "Whole Jazz NE: the raw build differs from the shipped file in 11 loader-name bytes, rewritten by a checked step"
+limits = "Harness rules (auto-DS, self-reference) are Jazz's. t602 and m602 carry comparators without the identity rule"
+control = "Replace the callee with a stub at the same address"
+
+[[tools]]
+id = "asm-origin-gate"
+family = "verify"
+status = "recommended"
+what = "Rebuild of an assembly program with listing, symbol and UNKNOWN accounting tools"
+language = ["asm"]
+arch = ["x86-16"]
+format = ["mz"]
+refs = ["pre2_recon@314aa21:tools/verify.py", "ugh_recon@1000dba:tools/fragment.py", "lemmings_recon@d01ed42:tools/source_quality.py"]
+tests = ["lemmings_recon@d01ed42:tests/adlib_engine.py"]
+evidence = "Pre2 exact image; Ugh exact packed file (TASM 3.0, TLINK 5.0, PKLITE 1.15)"
+limits = "pre2 reports UNKNOWN bytes but does not fail on them. Ugh needs a derived variant for 35 relocation positions"
+control = "Turn one instruction into db and expect the authenticity audit to notice"
+
+[[tools]]
+id = "publish-transaction"
+family = "publish"
+status = "recommended"
+what = "Journaled multi-file publication with recovery, concurrent-edit protection and readers that fail closed"
+refs = ["icytower_rerecon@ec91577:tools/transaction.py"]
+tests = ["icytower_rerecon@ec91577:tests/test_workflow.py"]
+evidence = "Used through all 253 accepted functions"
+limits = "One repository root, one writer"
+control = "Interrupt each write, then edit a file before recovery"
+combine = "Lock-free verification and bisected batches from publish-batch"
+
+[[tools]]
+id = "publish-batch"
+family = "publish"
+status = "recommended"
+what = "One build for a batch of promotions, bisected on failure; readers verify without the lock"
+refs = ["stunts_recon@c4adf64:tools/transaction.py", "stunts_recon@c4adf64:tools/batch_publish.py"]
+tests = ["stunts_recon@c4adf64:tests/test_batch_publication.py", "stunts_recon@c4adf64:tests/test_promotion_transactions.py"]
+evidence = "Carried Stunts to zero raw debt"
+limits = "Cannot finish a committed transaction after a foreign edit. pop2 tools/publication.py can"
+control = "A batch with one bad member publishes the others"
+
+[[tools]]
+id = "syntax-witness-gate"
+family = "source-quality"
+status = "recommended"
+what = "Refuses new asm, volatile, pragma, packing or attributes unless a hash-checked witness record covers them"
+language = ["c", "c++"]
+refs = ["blood2_recon@26cae3d:scripts/agent/syntax_gate.py", "blood2_recon@26cae3d:recon/syntax_evidence.json"]
+tests = ["blood2_recon@26cae3d:scripts/agent/test_syntax_gate.py"]
+evidence = "24 tests, including one witness reused for two sites"
+limits = "Does not see ordinary-looking steering such as a dead store"
+control = "Swap a witnessed volatile for asm"
+
+# ---- diagnosis
+
+[[tools]]
+id = "aligned-residue-classes"
+family = "diagnose"
+status = "recommended"
+what = "Aligns both instruction streams and classes each pair: register, stack offset, immediate, branch, mnemonic, unaligned"
+arch = ["x86-32"]
+refs = ["hercules_recon@8976151:scripts/funcdiff.py", "hercules_recon@8976151:scripts/residual.py"]
+tests = ["hercules_recon@8976151:tests/test_funcdiff.py", "hercules_recon@8976151:tests/test_residual.py"]
+evidence = "Positional byte counts mislead: title_0d910 records 3,779 bytes where 15 register operands are open"
+limits = "Slow and project-bound. Keep the classes and write a lean loop for a search"
+control = "A register swap, a stack shift, an inserted instruction"
+
+[[tools]]
+id = "semantic-compare"
+family = "diagnose"
+status = "recommended"
+what = "Compares lifted effects of original and candidate, so a wrong program is found before any shape work"
+arch = ["x86-32"]
+refs = ["rayman_recon@4cbcc92:tools/semir.py"]
+tests = ["rayman_recon@4cbcc92:tests/test_semir.py"]
+evidence = "287 of 288 strict functions equal, 11 of 11 mutants caught"
+limits = "Equal effects are not a match. A split block can look like a missing effect"
+control = "Change one operator"
+
+[[tools]]
+id = "unset-read-scan"
+family = "diagnose"
+status = "recommended"
+what = "Dataflow over the ORIGINAL code: registers and slots read before any write. Finds bugs that a correct body can never match"
+arch = ["x86-32"]
+refs = ["rayman_recon@4cbcc92:tools/unset.py", "rayman_recon@4cbcc92:config/original_bugs.json"]
+tests = ["rayman_recon@4cbcc92:tests/test_original_bugs.py", "rayman_recon@4cbcc92:tests/test_bsearch.py"]
+evidence = "Reports 48 of 1,512 exact and 12 of 69 open functions; about six open functions then closed"
+limits = "A report is a question: the path may be impossible. Needs correct register arguments"
+control = "A function with a known unset local and one without"
+
+[[tools]]
+id = "missing-instructions"
+family = "diagnose"
+status = "validated"
+what = "After a search: which original instructions no version ever produced, and at which level"
+arch = ["x86-32"]
+refs = ["mdk_recon@f365f89:tools/missing.py"]
+tests = ["mdk_recon@f365f89:tools/test_missing.py"]
+evidence = "No yield measurement. It is the cheapest stall report found"
+limits = "Says something about the space tried, not about the compiler"
+control = "Remove the right alternative from a template and expect its instructions"
+
+[[tools]]
+id = "block-compare"
+family = "diagnose"
+status = "validated"
+what = "Block-level comparison for functions of several KB"
+arch = ["x86-32"]
+refs = ["lameduke_recon@1d92453:tools/blockdiff.py", "mdk_recon@f365f89:tools/blockdiff.py"]
+tests = ["lameduke_recon@1d92453:tests/test_blockdiff.py"]
+limits = "A wrong program can score high"
+control = "Change one constant inside an equal block"
+
+[[tools]]
+id = "inline-blame"
+family = "diagnose"
+status = "validated"
+what = "Attributes differing rows to inlined helpers through line records"
+compiler = ["watcom"]
+refs = ["lameduke_recon@1d92453:tools/inlineblame.py"]
+evidence = "617 of 773 differing rows of one function belonged to helpers"
+limits = "Shows where, not why. Needs code-neutral line records: prove that for your release"
+control = "Break one helper and expect the blame to move there"
+
+[[tools]]
+id = "differential-execution"
+family = "diagnose"
+status = "recommended"
+what = "Runs original and candidate on generated inputs and compares behaviour: a guard for bodies that do not match yet"
+arch = ["x86-32"]
+refs = ["rayman_recon@4cbcc92:tools/difftest/difftest.py", "hercules_recon@8976151:scripts/differential.py"]
+tests = ["rayman_recon@4cbcc92:tests/test_difftest.py", "rayman_recon@4cbcc92:tools/difftest/controls.py"]
+evidence = "242 functions swept, three real bugs found"
+limits = "Tests, not proof. Calls are stubs. For 16-bit code see lemmings tests/verification.py"
+control = "A planted wrong constant must be detected"
+
+[[tools]]
+id = "residue-census"
+family = "diagnose"
+status = "validated"
+what = "Classifies every open function from existing objects and groups residues into families"
+arch = ["x86-32"]
+format = ["coff", "pe"]
+refs = ["blood2_recon@26cae3d:scripts/agent/census.py"]
+tests = ["blood2_recon@26cae3d:scripts/agent/test_census.py"]
+evidence = "15 to 27 s without a build"
+limits = "Output is not committed, so check its date"
+control = "A missing object must appear as an error"
+
+# ---- compiler models and observers
+
+[[tools]]
+id = "bss-hash-msvc"
+family = "compiler-model"
+status = "recommended"
+what = "Predicts .bss order of uninitialized C++ globals from identifier names (1,024 buckets)"
+language = ["c++"]
+compiler = ["msvc-5", "msvc-6"]
+refs = ["hercules_recon@8976151:scripts/symbol_order.py"]
+external = ["https://github.com/Marvisak/mafia-re/blob/5c79306094f64b4953884218248adb47bd183eb6/tools/bsshash.py"]
+tests = ["hercules_recon@8976151:tests/test_symbol_order.py"]
+evidence = "Measured here on random names: 20 of 20 C++ objects in order on VC5 SP3 and on RTM (tools/probes/vc5.py bss). Hercules and mafia-re (VC6) give the same formula"
+limits = "In C these globals are communals without a section in the object. Explicit zeros are not hashed. Within a bucket the later first declaration comes first"
+control = "Two names that share a bucket swap when their externs are reversed"
+
+[[tools]]
+id = "bss-order-watcom"
+family = "compiler-model"
+status = "recommended"
+what = "Predicts _BSS order for Watcom: size rank, declaration groups, name hash"
+compiler = ["watcom-9.5", "watcom-10.0", "watcom-10.6", "watcom-11.0"]
+refs = ["kegg_recon@3f53b59:tools/bssorder.py", "rayman_recon@4cbcc92:tools/bssrule.py", "lameduke_recon@1d92453:tools/bssrule.py", "mdk_recon@f365f89:research/datalayout/layout_model.py"]
+tests = ["rayman_recon@4cbcc92:tests/test_layout.py"]
+evidence = "About 470 random TUs (10.0), 293 of 293 publics (9.5), 12,301 of 12,301 items per mode (11.0)"
+limits = "Constants and what counts as a declaration differ per release: take the file of your version. A fit does not prove a name"
+control = "Rename one global and predict the new order"
+
+[[tools]]
+id = "watcom-home-order"
+family = "compiler-model"
+status = "recommended"
+what = "Computes the declaration order that gives the wanted stack homes, or says that none does"
+language = ["c"]
+arch = ["x86-32"]
+compiler = ["watcom-11.0"]
+refs = ["mdk_recon@f365f89:research/stackslots/order.py", "mdk_recon@f365f89:research/stackslots/scopes.py"]
+tests = ["mdk_recon@f365f89:research/stackslots/controls.py", "mdk_recon@f365f89:research/stackslots/check.py"]
+evidence = "44 of 52 planted cases exact (recomputed from order_results.jsonl), median 8 s"
+limits = "Offsets pinned to one compiler binary. Top-level declarations. Rayman's 10.6 counterpart is tools/slotorder.py. Does not transfer to VC5, where declaration order is nearly inert"
+control = "Shuffle the declarations of an accepted function and recover its homes"
+
+[[tools]]
+id = "watcom-trace"
+family = "compiler-model"
+status = "validated"
+what = "Observes allocation, homes and scheduling inside the compiler"
+compiler = ["watcom-9.5", "watcom-10.6", "watcom-11.0"]
+refs = ["mdk_recon@f365f89:tools/wcctrace.py", "rayman_recon@4cbcc92:tools/cgtrace.py", "lameduke_recon@1d92453:tools/cg95/cgtrace95.py"]
+tests = ["mdk_recon@f365f89:tools/test_wcctrace.py", "rayman_recon@4cbcc92:tests/test_cgtrace.py"]
+evidence = "Replays decisions on a fresh sample (11.0: 361 of 361 register leaves, 1,203 of 1,203 scheduler picks)"
+limits = "Explains a residue, rarely names the source: 1 of 4 first edits worked in MDK, 0 of 84 in Lame Duke"
+control = "Predict a decision on a function that did not help to build the model"
+
+[[tools]]
+id = "vc5-trace"
+family = "compiler-model"
+status = "validated"
+what = "Debugger-based observers for the VC5 back end: colouring, homes, ties, expression windows"
+compiler = ["msvc-5-sp3"]
+refs = ["blupi_recon@0722e7e:tools/c2trace/c2trace.py", "blood2_recon@26cae3d:scripts/c2trace/c2trace.py"]
+tests = ["blood2_recon@26cae3d:scripts/c2trace/test_c2trace.py", "blood2_recon@26cae3d:scripts/c2trace/test_colour.py"]
+evidence = "2,124 of 2,124 allocation decisions replayed; closed CDecor::Build"
+limits = "Addresses for the SP3 C2. RTM has only the expression-order part, SP2 nothing. Two traced functions stayed open"
+control = "Predict a captured tie, then refuse another c2.exe"
+
+[[tools]]
+id = "vc5-frame"
+family = "compiler-model"
+status = "validated"
+what = "Predicts VC5 stack-home order from reference density in listings"
+compiler = ["msvc-5-sp3"]
+refs = ["blood2_recon@26cae3d:scripts/vc5frame.py"]
+tests = ["blood2_recon@26cae3d:scripts/test_vc5frame.py"]
+evidence = "Rule VC5-LOC-09 for frames over 128 packed bytes. mafia-re tools/framelayout.py attempts this for VC6"
+limits = "Small frames follow another rule. Unknown switches are refused"
+control = "Predict a solved frame"
+
+[[tools]]
+id = "id-phase-scan"
+family = "compiler-model"
+status = "validated"
+what = "Shifts the TU-wide id counter with filler declarations to learn whether a residue is context or source"
+compiler = ["msvc-5"]
+refs = ["blood2_recon@26cae3d:scripts/vc5phase.py", "hercules_recon@8976151:scripts/count_scan.py"]
+tests = ["blood2_recon@26cae3d:scripts/test_vc5phase.py"]
+evidence = "One declaration moves 1.1 to 1.2 % of strict functions. Two of two sensitive synthetic functions changed with it here"
+limits = "Diagnostic. Filler is never source. Run it before a body search"
+control = "The probe command must equal the build command"
+
+[[tools]]
+id = "perturbation-corpus"
+family = "compiler-model"
+status = "validated"
+what = "Applies single rewrites to accepted functions and records which symptom each one causes"
+language = ["c", "c++"]
+compiler = ["msvc-5"]
+refs = ["blood2_recon@26cae3d:scripts/vc5mine.py", "blood2_recon@26cae3d:recon/knowledge/compiler/vc5_corpus.json"]
+tests = ["blood2_recon@26cae3d:scripts/test_compiler_kb.py"]
+evidence = "14,074 variants of 1,457 functions. lameduke docs/EDIT_EFFECTS.md is the Watcom equivalent (106,382 edits, 27.6 % inert)"
+limits = "Measures a compiler. As a solver it gave 0 strict from 3,682 variants"
+control = "if/else inversion changes most sites, x++ to ++x none"
+
+# ---- search
+
+[[tools]]
+id = "template-search"
+family = "search"
+status = "recommended"
+what = "Searches a source template written by a person or model: marked alternatives, dependent choices, free declaration blocks. Ask/tell engine without a compiler inside"
+language = ["c"]
+arch = ["x86-32"]
+refs = ["mdk_recon@f365f89:tools/forms.py"]
+tests = ["mdk_recon@f365f89:tools/test_forms.py"]
+evidence = "22 held-out functions: 42 of 44 runs solved one batch at a time, with 0.21 of the old engine's versions (recomputed). With 16 batches in flight 4x4 cells solved 38, 12x8 cells 25"
+limits = "Tuned on solved Watcom functions. Grading decodes x86-32 and calls the project's batch compiler; Template, Search and Growing do not"
+control = "Plant wrong alternatives in an accepted function; a template without the answer must not match"
+combine = "Flow validity from edit-search-rayman; computed home order from watcom-home-order"
+
+[[tools]]
+id = "edit-search-rayman"
+family = "search"
+status = "recommended"
+what = "Batched edit search over one C body: single edits, undo edits, three-way merge, flow-based validity, minimization"
+language = ["c"]
+arch = ["x86-32"]
+format = ["omf"]
+compiler = ["watcom-10.6"]
+refs = ["rayman_recon@4cbcc92:tools/bsearch.py", "rayman_recon@4cbcc92:tools/bsearch_valid.py", "rayman_recon@4cbcc92:tools/bsearch_min.py", "rayman_recon@4cbcc92:tools/pipepool.py"]
+tests = ["rayman_recon@4cbcc92:tests/test_bsearch.py"]
+evidence = "1,602 to 1,756 strict in two days, together with other work. 150 copies per file; 188 of 189 open functions compile as in place"
+limits = "Lacks MDK's scoring of a register behind a moved home and its anchored pointer regex (see backlog). Overshoots its budget"
+control = "Copies in reverse order give the same objects; broken accepted functions are repaired"
+combine = "The better base of the two forks. Take decode, constants by value, cancelling and polish from edit-search-mdk"
+
+[[tools]]
+id = "edit-search-mdk"
+family = "search"
+status = "validated"
+what = "The MDK fork: scores constants by value and registers behind moved homes, checks its own segments, polishes hits"
+language = ["c"]
+arch = ["x86-32"]
+format = ["omf"]
+compiler = ["watcom-11.0"]
+refs = ["mdk_recon@f365f89:tools/bsearch.py", "mdk_recon@f365f89:tools/bsearch_polish.py"]
+tests = ["mdk_recon@f365f89:tools/test_bsearch.py"]
+evidence = "About 3,000 versions/s on 32 threads for small functions, 150 to 400 for 4.7 KB"
+limits = "`if (x) a = 1; f(a);` passes its unset check and a dead worker ends the run (both read in the code)"
+control = "Accepted functions score 0 in a batch"
+
+[[tools]]
+id = "search-self-test"
+family = "search"
+status = "recommended"
+what = "Breaks accepted functions on purpose and measures whether the search returns. Run it before trusting a negative"
+refs = ["rayman_recon@4cbcc92:tools/bsearch_audit.py", "rayman_recon@4cbcc92:tools/bsearch_bench.py", "mdk_recon@f365f89:research/search_bench/planted.py", "mdk_recon@f365f89:research/search_bench/split.py"]
+tests = ["mdk_recon@f365f89:tools/test_forms.py"]
+evidence = "Exposed one-way edits, a broken merge and a collapsed grid in tools already in use"
+limits = "Planted answers are reachable and uncoupled, so it forecasts nothing about open functions"
+control = "Cripple one operator and the result must fall"
+combine = "Coupled and unreachable cases from sealed-search-benchmark"
+
+[[tools]]
+id = "sealed-search-benchmark"
+family = "benchmark"
+status = "validated"
+what = "Search benchmark with answers outside the repository, real author pairs, coupled cases and unreachable controls"
+refs = ["lameduke_recon@1d92453:tools/msearch/benchmark.py", "lameduke_recon@1d92453:docs/SEARCH_RETROSPECTIVE.md"]
+evidence = "Frozen test 16 of 28 at 500 objects; 0 of 2 unreachable cases falsely solved"
+limits = "Measures engines, not agents, and records no tokens. Several tools used the same set"
+control = "Unreachable cases stay unsolved"
+
+[[tools]]
+id = "whole-unit-trial"
+family = "search"
+status = "recommended"
+what = "Scores written candidates on the whole module in every image that uses the TU: gains, peer losses, size, as a Pareto set"
+language = ["c", "c++"]
+compiler = ["msvc-5", "intel-c"]
+refs = ["blood2_recon@26cae3d:scripts/agent/search.py"]
+tests = ["blood2_recon@26cae3d:scripts/agent/test_agent_tools.py"]
+evidence = "17 trials in 40 s, one image"
+limits = "One variant per compile and no generator. Use it to confirm hits of a search"
+control = "A body that fixes the target and breaks a peer is reported as a loss"
+
+[[tools]]
+id = "hunk-combiner"
+family = "search"
+status = "experimental"
+what = "Splits retained candidates into hunks, tracks conflicts and dependencies, and tests combinations in several images"
+language = ["c", "c++"]
+refs = ["blood2_recon@26cae3d:scripts/agent/source_search.py"]
+tests = ["blood2_recon@26cae3d:scripts/agent/test_source_search.py"]
+evidence = "69 compiles, 0 new strict. The only combiner built for C++ units"
+limits = "Cannot invent a missing form"
+control = "Two halves of a known fix are joined; overlapping hunks are refused"
+
+[[tools]]
+id = "cpp-permuter"
+family = "search"
+status = "validated"
+what = "Driver for an external random mutator of C++ functions, one compile per candidate, with pass sweeps that name the deciding pass"
+language = ["c++"]
+refs = ["jng_recon@ca8e5ab:tools/permute.py", "jng_recon@ca8e5ab:tools/passweep.py", "hercules_recon@8976151:docs/permuter_pilot_2026_10_25.md"]
+evidence = "jng: 225 runs, 89,852 compiles, 5 functions matched, each within 250 compiles at least once. Hercules: 22 compiles, 0 strict"
+limits = "Cannot reach a cause outside the body. Switch off passes that add casts and copies"
+control = "Undo a known one-edit fix"
+
+[[tools]]
+id = "rule-search-msc6"
+family = "search"
+status = "experimental"
+what = "About 30 named rewrite rules tied to documented compiler facts, checked against every claim of the module"
+language = ["c"]
+arch = ["x86-16"]
+compiler = ["msc-6.00"]
+refs = ["simant_recon@af2d293:tools/autosearch.py", "simant_recon@af2d293:tools/srcrules.py"]
+tests = ["simant_recon@af2d293:tests/test_autosearch.py"]
+limits = "No yield reported. Take the idea that a rule carries its evidence"
+control = "Apply a rule backwards to an accepted function"
+
+[[tools]]
+id = "decomp-permuter"
+family = "search"
+status = "validated"
+what = "Upstream random permuter with PERM_ macros for hand-marked alternatives"
+language = ["c"]
+arch = ["mips", "ppc", "arm"]
+external = ["https://github.com/simonlindholm/decomp-permuter/tree/860b6d95b5350c2677c89b0c195c7bf3bb6bad0b"]
+limits = "One compile per candidate, no recombination, no validity check. Its x86 stack pattern misses %esp offsets"
+control = "Its own examples"
+
+# ---- evidence, context, cost
+
+[[tools]]
+id = "accepted-lookalikes"
+family = "context"
+status = "validated"
+what = "Finds accepted C whose original code has the same instructions around the first difference"
+refs = ["mdk_recon@f365f89:tools/like.py"]
+evidence = "About 4 KB of code. lameduke tools/idioms is a larger relative"
+limits = "Needs a body of accepted functions"
+control = "A known idiom returns its function; an absent pattern returns nothing"
+
+[[tools]]
+id = "function-packet"
+family = "context"
+status = "validated"
+what = "One text per function: best body and score, used declarations, original code with symbols, first differences, lookalikes, tried causes"
+refs = ["mdk_recon@f365f89:tools/packet.py", "rayman_recon@4cbcc92:tools/packet.py"]
+evidence = "1,500 to 6,000 tokens. MDK's cost per function fell from about 18 to 3.2 USD while several things changed at once"
+limits = "MDK's packet does not read docs/attempts.jsonl, so it misses recorded failures (see backlog)"
+control = "A recorded failure appears in the next packet"
+combine = "Truncation marks from blood2 scripts/agent/context.py; identity and staleness checks from icytower tools/context.py"
+
+[[tools]]
+id = "experiment-record"
+family = "context"
+status = "recommended"
+what = "Append-only record per candidate: hypothesis, prediction, falsifier, environment hash, output identity"
+refs = ["icytower_rerecon@ec91577:tools/search.py", "icytower_rerecon@ec91577:experiments/README.md"]
+tests = ["icytower_rerecon@ec91577:tests/test_workflow.py"]
+evidence = "2,057 stored bodies behind 253 of 253 functions"
+limits = "Useful only if the next packet prints it"
+control = "A repeated body is recognised before compiling"
+combine = "Verdict and re-entry condition from blood2 rounds; --why-repeat from simantw tools/attempts.py"
+
+[[tools]]
+id = "cost-accounting"
+family = "benchmark"
+status = "validated"
+what = "Tokens and cost per accepted function from session logs"
+refs = ["mdk_recon@f365f89:research/process/costs.py", "jazz_recon@8670ac9:tools/costs.py", "cyberstorm_recon@bb477ed:tools/lanecost.py"]
+evidence = "Five separate scripts exist; none was checked against an invoice"
+limits = "Codex counts cached input inside input and Claude does not. Repeated token events and sessions inflate totals. Store raw tokens and price them later"
+control = "One session with known totals"
+
+[[tools]]
+id = "console-symbols"
+family = "evidence"
+status = "validated"
+what = "Reads Psy-Q SYM, Mac PEF and Linux ELF files of sibling releases for names, structures and locals"
+refs = ["mdk_recon@f365f89:tools/psxsym.py", "hercules_recon@8976151:scripts/psx_sym.py", "blood2_recon@26cae3d:scripts/sibling_symbols.py"]
+evidence = "MDK: 987 functions, 906 globals, 311 structures"
+limits = "The sibling's symbols carry no PC address and may belong to another build"
+control = "Structure sizes agree with native accesses"
+
+[[tools]]
+id = "library-match"
+family = "evidence"
+status = "validated"
+what = "Identifies runtime and library members so nobody decompiles them"
+refs = ["dave_recon@17f9682:tools/library_scanner2.py", "t602_recon@3c87a8c:tools/libsig.py", "kegg_recon@3f53b59:tools/libscan.py"]
+evidence = "Dave: the whole runtime tiled with every fixup derived. T602: BP7 units and methods"
+limits = "Masked hits are candidates. Verify targets separately"
+control = "A member of another release must not match"
+
+[[tools]]
+id = "name-provenance"
+family = "evidence"
+status = "experimental"
+what = "Every name carries its source and confidence beside the address, and renames go through the parser"
+language = ["c++"]
+external = ["https://github.com/momusdigital/fnv_decomp/blob/091be58e3187654bc499bb8827dd26da43e92f06/PDB_NAMES.md"]
+evidence = "The project reports 29,265 names from a console PDB; 5,673 GUESS markers remain (counted here)"
+limits = "A tag records where a name came from, not that it is right"
+control = "Count untagged names"

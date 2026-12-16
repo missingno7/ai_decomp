@@ -66,9 +66,8 @@ TC++ hypotheses that Dave refuted (`dave_recon@17f9682:docs/compiler-behaviors.m
 - **Duke's link order:** `C0L`, `TOOLBOX`, `GAME1`, `GAME2`, `CL.LIB`.
 - **LZEXE 0.91 repacks deterministically.** This closed Duke and Dave at the packed-file level.
   Run it in DOSBox-X.
-- **Empires has one remaining FIXUPP-order adapter.** It is checked and limited to subrecord
-  reordering, for one arithmetic module. It is documented as open debt, not as source
-  (`empires_reconstruction@9f9adaf:docs/exact-structural-link.md`).
+- **Borland C++ 3.0** is reproduced in `ugh` (`-mh -2`, TLINK 5.0, PKLITE 1.15) and `dazzle`. The rules
+  above come from TC 2.0 and TC++ 1.00. Test them again.
 
 ## Lessons
 

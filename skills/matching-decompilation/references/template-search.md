@@ -1,0 +1,83 @@
+# Template search
+
+Use this when the program is right, the cause lies in the body, and several natural spellings could combine.
+You write the alternatives. A search compiles thousands of combinations and scores them against the original
+code. Pinned engines: `python scripts/registry.py show template-search` and `show edit-search-rayman`.
+
+## Before you search
+
+Each of these has ended long searches that could not succeed.
+
+1. **Check the program.** Compare reads, writes, calls and constants. A search gains bytes with wrong code.
+2. **Check the original for reads of unset values** (`registry.py show unset-read-scan`). No correct body matches
+   such a function without knowing the bug.
+3. **Check the context.** Shift the declaration count with filler in scratch. If the residue moves, work on headers,
+   types and order.
+4. **Prove the batch.** Compile every accepted function of the unit in the batch form. Each must score 0.
+
+| Compiler | Faithful batch | Not faithful |
+|---|---|---|
+| Watcom 10.6, 11.0 | Renamed copies in one file, at the function's own place, each in its own code segment | Copies in `_TEXT`: they share return tails |
+| VC5 SP3, RTM | One complete file per candidate, many files per `cl` run. The text behind the target may be cut | Renamed copies in one file, precompiled prefix |
+| Others | Unknown. Measure, or compile one at a time | |
+
+Watcom numbers come from accepted functions in two projects, VC5 numbers from synthetic ones
+(`tools/probes/vc5.py` in ai_decomp). Deviations remain on Watcom for a few functions: list them.
+
+## Write the template
+
+Start from the best correct body. In MDK's engine `[[a~~b]]` is a choice, `[[x=a~~b]]` names it, `[[x?c~~d]]`
+elsewhere follows it, and `<<` with `>>` on their own lines encloses declarations whose order is free.
+
+```c
+<<
+int i, total;
+[[walk=struct node *p;~~]]
+>>
+total = 0;
+for ([[walk?p = list; p; p = p->next~~i = 0; i < count; i++]]) {
+    [[total += size(i);~~total = total + size(i);]]
+```
+
+- **Offer only source that a programmer of the time could have written.** No statement without effect, no test that
+  is never true, no cast without a reason.
+- **Fix what is proven.** Offsets, targets and constants are text, not choices.
+- Put what the evidence favours first, and note the reason for each alternative outside the template.
+- Tie choices that only make sense together, such as a declaration and its use.
+- Good sources of alternatives: accepted functions with the same instructions at the difference
+  (`registry.py show accepted-lookalikes`), an `/Od` or console sibling, and earlier partial candidates.
+- Start with five to fifteen choices around the first differences. Compile each alternative once alone.
+
+On Watcom, when only stack homes differ, compute the declaration order first (`registry.py show
+watcom-home-order`).
+
+## Run and read it
+
+Use a small population (4x4), a compile budget and three seeds. Score aligned instructions. Differing bytes alone
+lead to bodies of the right size with wrong blocks.
+
+| Result | Meaning | Next |
+|---|---|---|
+| Exact in the batch | A candidate | Confirm in the real file, with all peers and every image that uses it |
+| Some instruction was never produced | An alternative is missing there | Reread that line of the original and change the template |
+| All produced, never together | Coupled choices | More seeds or a larger population |
+| No choice moves the residue | The cause is outside | Headers, types, inline helpers, order |
+| Few distinct outputs | The alternatives are inert | New structure, not more versions |
+
+A template that contains the answer closed within about 1,000 to 4,000 versions in MDK's held-out test. After about
+50,000 do not search on. **Before you report a negative, plant a known answer** in the same setup and see it found.
+
+## After a hit
+
+1. Compare all exact versions. A choice that they share is needed. For the others take the most natural form.
+2. Remove one unusual construct at a time and keep what is not needed for the match.
+3. Review the [source](source-authenticity.md), and run the ordinary gate.
+4. Record the template, seeds, versions, distinct outputs and verdict. Record failures too: print them in the next
+   packet for this function.
+
+## Without a template
+
+The edit search changes one thing at a time and merges improvements. It helps when the body is nearly exact and
+you cannot name the alternatives. It needs a flow-based check that every local is set before use, because
+`if (x) a = 1; f(a);` can score better than the correct body. Single random rewrites at one compile each closed
+almost nothing on hard VC5 functions: `registry.py tried vc5`.

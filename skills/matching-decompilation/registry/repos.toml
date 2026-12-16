@@ -1,0 +1,279 @@
+# Last reviewed revision per repository. `registry.py drift` lists what was committed since.
+# `at` names the branch or tag to compare with, when the matching tools are not on HEAD.
+# Update `reviewed` and `date` only after reading that range. state: active, paused, finished, bootstrap, port
+# Reviewed 2026-12-16 and left out because they hold no matching tools: LithRay, OpenBlood2, LithTech-1-Renderer,
+# mafia_recomp, ac1_recomp, dukemp_recomp, LASRecompAndroid, openjazz, nblood_bot, vlak_c, and the asset-only
+# folders td3_recon, wormsrt_recon and dyna_recon. The *_wt_* worktrees held nothing their main branch lacks.
+
+[[repos]]
+name = "mdk_recon"
+reviewed = "f365f89"
+date = "2026-12-16"
+state = "active"
+target = "Win32 PE, Watcom 11.0"
+tooling = "template search, computed home order, OMF reader, gate, process cost study"
+note = "Read research/handoff/log.md first: it logs changes for this registry"
+
+[[repos]]
+name = "rayman_recon"
+reviewed = "4cbcc92"
+date = "2026-12-16"
+state = "active"
+target = "DOS PMW1, Watcom 10.6"
+tooling = "edit search, flow validity, unset scan, semantic comparison, differential execution"
+note = "Read docs/HANDOFF_AI_DECOMP.md first, section Log"
+
+[[repos]]
+name = "blood2_recon"
+reviewed = "26cae3d"
+date = "2026-12-16"
+state = "paused"
+target = "Win32 PE, VC5 SP3 and Intel C 2.4/3.0"
+tooling = "multi-image verifier, whole-unit trials, VC5 observers, witness gate"
+note = "First adopter of the search method. 544 uncommitted files at review"
+
+[[repos]]
+name = "hercules_recon"
+reviewed = "8976151"
+date = "2026-12-16"
+state = "paused"
+target = "Win32 PE, VC5 RTM"
+tooling = "residue classes, masked comparison with bindings, symbol order, fixtures"
+note = "Second adopter. Matching unchanged since 2026-12-02; later work is the port"
+
+[[repos]]
+name = "blupi_recon"
+reviewed = "0722e7e"
+date = "2026-12-16"
+state = "active"
+target = "Win32 PE, VC5 SP3 C++"
+tooling = "VC5 tracers and knowledge base, linker model, equivalence checker"
+
+[[repos]]
+name = "cyberstorm_recon"
+reviewed = "bb477ed"
+date = "2026-12-16"
+state = "paused"
+target = "Win32 PE, Watcom 10.6 C++"
+tooling = "attempt ledger, census, policy scan, lane cost"
+
+[[repos]]
+name = "lameduke_recon"
+reviewed = "1d92453"
+date = "2026-12-16"
+state = "paused"
+target = "DOS LE, Watcom 9.5"
+tooling = "LE verifier, structured search and sealed benchmark, inline blame, decision flipper"
+
+[[repos]]
+name = "kegg_recon"
+reviewed = "3f53b59"
+date = "2026-12-16"
+state = "finished"
+target = "DOS LE, Watcom 10.0"
+tooling = "LE reader, BSS order, raw-debt image"
+
+[[repos]]
+name = "ke4_recon"
+reviewed = "7bb7420"
+date = "2026-12-16"
+state = "active"
+target = "DOS LE and Win32, Borland C++ 5.0"
+tooling = "VIRDEF reader, two-build comparison. le.py, dosrun.py and libscan.py are Kegg's files"
+
+[[repos]]
+name = "jazz2_recon"
+reviewed = "4f55efd"
+date = "2026-12-16"
+state = "bootstrap"
+target = "Win32 PE, VC5 SP3 and VC6"
+tooling = "small COFF/PE kernel, Rich-header method"
+
+[[repos]]
+name = "jng_recon"
+reviewed = "ca8e5ab"
+date = "2026-12-16"
+state = "active"
+target = "Linux ELF (GCC 4.6.3) and Win32 (MSVC 2012)"
+tooling = "two-build gate, GCC pass tracers, cpp_permuter driver"
+note = "tools/winident and docs/lane_reports were not read"
+
+[[repos]]
+name = "icytower_rerecon"
+reviewed = "ec91577"
+date = "2026-12-16"
+state = "finished"
+target = "Win32 PE, TDM-GCC 4.4.1"
+tooling = "transactions, experiment records, lockstep simulation"
+
+[[repos]]
+name = "simantw_recon"
+reviewed = "d2bf055"
+date = "2026-12-16"
+state = "finished"
+target = "Win16 NE, C 7.00"
+tooling = "C7 pass emulator, allocator model, whole NE build"
+
+[[repos]]
+name = "simant_recon"
+reviewed = "af2d293"
+date = "2026-12-16"
+state = "active"
+target = "DOS MZ with RTLink overlays, MSC 6.00A"
+tooling = "rule search, RTLink order model, hostile candidates"
+
+[[repos]]
+name = "stunts_recon"
+reviewed = "c4adf64"
+date = "2026-12-16"
+state = "finished"
+target = "DOS MZ, MSC 5.10"
+tooling = "batch publication, LINK 3.65 model, pass environment"
+
+[[repos]]
+name = "pop2_recon"
+reviewed = "527792b"
+date = "2026-12-16"
+state = "active"
+target = "DOS MZ with RTLink overlays, MSC 6.00A"
+tooling = "16-bit OMF reader, symbolic bindings, overlay expansion"
+
+[[repos]]
+name = "gp_recon"
+reviewed = "d685a5c"
+date = "2026-12-16"
+state = "paused"
+target = "DOS MZ x5, MSC 5.x"
+tooling = "strict OMF copy, EXEPACK stub check, multi-target atlas"
+
+[[repos]]
+name = "dostales_recon"
+reviewed = "fce7479"
+date = "2026-12-16"
+state = "bootstrap"
+target = "DOS MZ, MSC 5.10"
+tooling = "checksum states, 16-byte EXEPACK stub"
+
+[[repos]]
+name = "duke1_recon"
+reviewed = "04ff1c0"
+date = "2026-12-16"
+state = "finished"
+target = "DOS MZ x3, TC 2.0"
+tooling = "strict comparison, natural link, LZEXE, compile cache"
+at = "matching-archive"
+note = "The checked-out branch has none of the matching tools"
+
+[[repos]]
+name = "sam_recon"
+reviewed = "a885611"
+date = "2026-12-16"
+state = "finished"
+target = "DOS MZ x3, TP 5.0"
+tooling = "OMF reader, LZEXE header rule, assembly proof"
+at = "matching-archive"
+
+[[repos]]
+name = "dave_recon"
+reviewed = "17f9682"
+date = "2026-12-16"
+state = "finished"
+target = "DOS MZ, TC++ 1.00"
+tooling = "runtime scanner, flag sweeps"
+
+[[repos]]
+name = "empires_reconstruction"
+reviewed = "9f9adaf"
+date = "2026-12-16"
+state = "finished"
+target = "DOS MZ, TC 2.0"
+tooling = "fixture-free build test, TASM 1.0 rules, typed data emission"
+
+[[repos]]
+name = "cervii_recon"
+reviewed = "8390a56"
+date = "2026-12-16"
+state = "finished"
+target = "DOS MZ, TP 6.0"
+tooling = "MZ comparison, compiler fingerprints"
+
+[[repos]]
+name = "pre2_recon"
+reviewed = "314aa21"
+date = "2026-12-16"
+state = "finished"
+target = "DOS MZ, TASM 1.0"
+tooling = "assembly workflow, UNKNOWN accounting"
+
+[[repos]]
+name = "ugh_recon"
+reviewed = "1000dba"
+date = "2026-12-16"
+state = "finished"
+target = "DOS MZ, BC++ 3.0 and TASM 3.0, PKLITE"
+tooling = "derived relocation variant, exact packed file, model-checked mutants"
+
+[[repos]]
+name = "lemmings_recon"
+reviewed = "d01ed42"
+date = "2026-12-16"
+state = "finished"
+target = "DOS MZ, NASM image"
+tooling = "mutation-tested differential harness, source quality audit"
+
+[[repos]]
+name = "dazzle_recon"
+reviewed = "44e8081"
+date = "2026-12-16"
+state = "finished"
+target = "DOS MZ, BC++ 3.0"
+tooling = "object and segment comparison, PKLITE 1.12"
+
+[[repos]]
+name = "jazz_recon"
+reviewed = "8670ac9"
+date = "2026-12-16"
+state = "finished"
+target = "DPMI NE, BP 7.0"
+tooling = "identity-checked range comparison, capsules, cost scripts"
+
+[[repos]]
+name = "t602_recon"
+reviewed = "3c87a8c"
+date = "2026-12-16"
+state = "paused"
+target = "DPMI NE, BP 7.0"
+tooling = "library signatures, unit maps"
+
+[[repos]]
+name = "m602_recon"
+reviewed = "eb542b7"
+date = "2026-12-16"
+state = "bootstrap"
+target = "DOS MZ with FBOV, TP 6.01"
+tooling = "FBOV reader, compiler fingerprints"
+
+[[repos]]
+name = "tales_recon"
+reviewed = "53b92b1"
+date = "2026-12-16"
+state = "active"
+target = "Amiga hunk, Aztec C 3.6a"
+tooling = "proof ladder, compile queue, hypothesis ledger"
+note = "128 uncommitted files at review. 151 tools sampled by docstring"
+
+[[repos]]
+name = "z6_recon"
+reviewed = "d677037"
+date = "2026-12-16"
+state = "paused"
+target = "ARM firmware, GCC as a stand-in"
+tooling = "graded match levels, masked relocation search"
+
+[[repos]]
+name = "codex_agents_monitor"
+reviewed = "bf06518"
+date = "2026-12-16"
+state = "active"
+target = "host tooling for agent runs"
+tooling = "worker launcher, scaling study"

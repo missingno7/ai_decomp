@@ -1,4 +1,4 @@
-"""Check the matching-decompilation skill: frontmatter, local links and pinned evidence refs.
+"""Check the matching-decompilation skill: frontmatter, local links, registry and pinned evidence refs.
 
 Usage: python tools/check_skill.py [--no-evidence | --review [TOPIC]]
 
@@ -9,6 +9,7 @@ A difference is a prompt for investigation. Pinned revisions are never updated a
 """
 import argparse
 from collections import defaultdict
+import importlib.util
 import os
 import re
 import subprocess
@@ -21,7 +22,7 @@ ALLOWED_KEYS = {"name", "description", "license", "compatibility", "metadata", "
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 LINK_RE = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 PATH_RE = re.compile(r"`((?:\.\./)?(?:references|compilers)/[A-Za-z0-9_./-]+\.md)`")
-REF_RE = re.compile(r"\b([A-Za-z0-9_]+)@([0-9a-f]{7,40})(?::([^\s`)|,;]+))?")
+REF_RE = re.compile(r"\b([A-Za-z0-9_]+)@([0-9a-f]{7,40})(?::([^\s`)|,;\"]+))?")
 SKILL_BODY_LINES = 500
 
 
@@ -65,6 +66,21 @@ def check_links(md, skill_dir, errors):
         candidates = [md.parent / target, skill_dir / target, skill_dir / "references" / target]
         if not any(c.exists() for c in candidates):
             errors.append(f"{md.relative_to(ROOT)}: broken reference {target}")
+
+
+def check_registry(skill_dir, errors):
+    """Run the registry's own schema check. Return its files, whose refs are then checked like any other."""
+    script, data = skill_dir / "scripts" / "registry.py", skill_dir / "registry"
+    if not data.is_dir():
+        return []
+    spec = importlib.util.spec_from_file_location("registry", script)
+    registry = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(registry)
+    try:
+        errors.extend(registry.problems(registry.load(data)))
+    except (OSError, ValueError) as e:
+        errors.append(f"{data}: {e}")
+    return sorted(data.glob("*.toml"))
 
 
 def git(repo, *args, data=None):
@@ -159,8 +175,9 @@ def main(argv):
     matched = False
     for skill_dir in skill_dirs:
         check_frontmatter(skill_dir, errors)
-        for md in sorted(skill_dir.rglob("*.md")):
-            check_links(md, skill_dir, errors)
+        for md in [*sorted(skill_dir.rglob("*.md")), *check_registry(skill_dir, errors)]:
+            if md.suffix == ".md":
+                check_links(md, skill_dir, errors)
             if args.no_evidence:
                 continue
             text = md.read_text(encoding="utf-8")

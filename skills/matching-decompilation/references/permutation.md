@@ -1,6 +1,7 @@
 # Controlled permutations
 
-Use a search when a specific code-generation decision remains unexplained. First rule out
+This file is about designing single experiments and reading their results. To let a program combine many
+alternatives at once, use [template search](template-search.md). Before either, rule out
 [logic, binding and context errors](blocker-diagnosis.md). Preserve an unchanged control in
 the same full TU and restore it between families. Follow the project's scratch rules.
 
@@ -61,18 +62,20 @@ Switch families when the predicted decision never moves, outputs repeat without 
 or gains disappear in the full TU. Report the scope of the negative and one next discriminator.
 A large number of variants does not establish that the compiler cannot emit a sequence.
 
-- Repeated object hashes. Hercules found 60 attempt objects collapsed to 19 outputs. PoP2 ran a
-  277-trial family without the predicted spill.
+- Repeated object hashes. Hercules found 60 attempt objects collapsed to 19 outputs
+  (`hercules_recon@8f2dbb0:docs/workflow_experiment.md`). PoP2 ran a 277-trial family without the
+  predicted spill.
 - An allocator diagnosis that survives only because all variants share the same decompiler
   temporary. Remove an alias or capture, inspect which expression the original reloads after
   a call, and try a different statement boundary around a switch. Check evaluation count and
   intervening writes (`cyberstorm_recon@bb477ed:docs/status.md`).
-- Mechanical transform floods. Blood II applied 3,682 transforms and got 37 improvements and zero
-  strict functions.
-- Seeding the hard tail. Rayman's PS1 seeding gave 0 of 15.
-- Permutation grids. Exhaustive declaration-order sweeps (24 to 720 orders on about 20 Watcom
-  functions) succeeded about twice. In one wave the gain came from an ordinary
-  rule. Test that rule directly.
+- Single mechanical transforms, one compile each. Blood II applied 3,682 and got 37 improvements and
+  zero strict functions. On Watcom, thousands of scored and merged edits per minute did close functions.
+- Seeding the hard tail. Rayman's PS1 source gave 0 of 15. For whole objects that nobody had worked on it
+  gave 8 of 23 and 8 of 29.
+- Sweeps over declaration orders on Watcom. Compute the order instead.
 - Proposer automation without promotions. DuckTales Amiga's local LLM produced zero promotions.
+
+Before you repeat an idea, ask `python scripts/registry.py tried WORDS`.
 - Deep research with no target closure. ai_decomp's 2026-09 "breakthrough" GCC pass-state study
   produced zero strict matches.

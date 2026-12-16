@@ -19,8 +19,24 @@ before merging.
 
 ## Before building or replacing a tool
 
-Start with [tool selection and compatibility checks](skills/matching-decompilation/references/reuse.md).
-Search the guide and compare its cited files with the local checkouts in one command.
+Ask the registry which implementation to start from, how well it is proven and what it cannot do. It covers
+33 repositories and a few external projects, and also lists ideas that failed.
+
+```powershell
+python skills/matching-decompilation/scripts/registry.py find --for compiler:msvc-5 format:coff
+```
+
+```powershell
+python skills/matching-decompilation/scripts/registry.py tried permuter
+```
+
+```powershell
+python skills/matching-decompilation/scripts/registry.py backlog rayman_recon
+```
+
+Other commands are `families`, `show ID`, `drift` and `check`. Then read
+[tool selection and compatibility checks](skills/matching-decompilation/references/reuse.md).
+Search that guide and compare its cited files with the local checkouts in one command.
 
 ```powershell
 python tools/check_skill.py --review omf
@@ -55,6 +71,7 @@ skills/matching-decompilation/
     matching-loop.md          experiments, path checks and patterns across compilers
     blocker-diagnosis.md      classify the first divergence and choose a control
     permutation.md            design paired variants and investigate repeated outputs
+    template-search.md        write alternatives for a batched search and read a stall
     source-authenticity.md    review exact bodies and distinguish evidence from steering
     helper-recovery.md        test repeated operations across callers and compiled output
     cpp-recovery.md           recover object layout, receiver adjustments and dispatch
@@ -63,10 +80,21 @@ skills/matching-decompilation/
                               Watcom, GCC/MinGW, Aztec, assemblers
     examples.md               bootstrapping DOS, Win32, Watcom and Pascal targets
     sources.md                provenance key: short names -> repo@commit (optional reading)
+  registry/
+    tools.toml                best implementation per problem: status, evidence, limits, control
+    tried.toml                ideas that failed or were overturned, and when to try again
+    backlog.toml              improvements one project has and another lacks
+    repos.toml                last reviewed commit of each repository
+  scripts/registry.py         query the registry, list commits since the last review
   scripts/search_collisions.py  find discarded distinctions in existing JSON Lines logs
   scripts/omf_controls.py     portable synthetic OMF inputs and expected results
+docs/shared-tooling.md        portability, architecture and roadmap for shared modules
+docs/evolutionary-matching.md what reasoning-guided search can do, evidence and design
+docs/benchmark.md             proposal for testing tools on solved functions
+docs/adoption-blood2-hercules.md  trial plan for the two VC5 projects
 docs/consolidation-2026-10.md what the 2026-10 rebuild kept, changed and removed, and why
-tools/check_skill.py          topic lookup, reference checks and local Git drift review
+tools/check_skill.py          topic lookup, reference and registry checks, local Git drift review
+tools/probes/vc5.py           measurements on VC5 that the guidance cites
 tools/install-skill.ps1       links the skill into ~/.codex/skills and ~/.claude/skills
 ```
 
@@ -115,6 +143,9 @@ Update the existing recommendation when a correction transfers. Leave the receiv
 gate in charge of adopting it.
 
 ## Contributing knowledge
+
+A tool or a failed idea goes into the registry, a compiler fact into a reference file. The steps of a review
+are in [AGENTS.md](AGENTS.md#review-what-the-projects-learned).
 
 When a project establishes something reusable, edit the reference file that covers it. A typical
 addition is one table row in `references/compilers/<family>.md`, or one sentence in

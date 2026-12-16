@@ -25,8 +25,8 @@ natural and steered source. Projects can impose additional rules on what they pu
 Projects that drew these lines well:
 
 - Kegg: the full WLINK image with zero raw debt (`kegg_recon@3f53b59:docs/verification.md`).
-- Stunts reproduced the hybrid image with zero raw debt. Its natural link still differs in
-  relocation order (`stunts_recon@76b6bfc:docs/freeze.md`).
+- Stunts rebuilds the packed file through an ordinary library-search link and names what it took from
+  the image: the order of the library members (`stunts_recon@c4adf64:README.md`).
 - In PoP2 v1.1 the build reproduced the expanded image and compressed payloads. File
   differences remained confined to relocation tables (`pop2_recon@527792b:docs/rtlink.md`).
 - Pre2: the image, header fields and relocation **set** match, but five file bytes differ because
@@ -42,10 +42,9 @@ Projects that drew these lines well:
   identical-code folds. In SB1 US the verifier emitted 411 records for 407 unique accepted
   strict bodies. The six folded aliases added no bytes. The two standalone certificates
   were separate again (`blupi_recon@61c96b3:docs/STATUS.md`).
-- Check what a summary counts. Of 1,130 game functions, 1,129 carry
-  `BYTE_MATCHED_RECONSTRUCTION` and `_InitApplicationStuff` carries `SEMANTIC_CANDIDATE`.
-  The other 739 target records are data. Count by proof kind and build
-  (`simantw_recon@61fdfb0f:docs/progress.json`, `simantw_recon@61fdfb0f:src/recovery.json`).
+- Check what a summary counts. Ledger rows can be functions, data or repeated copies of one inline
+  function in several objects. Blood II's 5,420 strict rows include such copies and two SDK
+  renderers. Count unique addresses by proof kind and build (`blood2_recon@26cae3d:docs/behaviour/semantic/AUDIT.md`).
 - Compare the section map independently. In one i386 COFF TU all 82 functions matched
   individually while eight starts differed. The section check used the COFF auxiliary
   symbol's logical length, excluding file alignment beyond the contribution
@@ -64,10 +63,12 @@ These cases show what additional evidence to request.
   (`gp_recon@d685a5c:docs/census.md`).
 - **Blood II:** eight identical `IsServer` bodies. Strict status needs an expected RVA backed by the
   vtable.
-- **Hercules:** call-bearing functions are equal only after resolving REL32 in a scratch buffer.
-  They stay CODEGEN_SIMILAR.
-- **Stunts:** a real LINK run equals the image only when it is given oracle-derived order. That is
-  diagnostic.
+- **Hercules:** a function with calls is equal only after its references are resolved. It stays
+  CODEGEN_SIMILAR until each target has independent evidence. 711 functions wait for that proof, and
+  no source search can help them (`hercules_recon@8976151:scripts/masked.py`).
+- **MDK:** a whole-object certificate passed while the source only declared data that the original
+  object defines. Add a control that turns one definition into `extern`
+  (`mdk_recon@f365f89:docs/decisions.md`).
 - **Icy Tower.** A skipped-path audit exposed an extra volatile read and wrong sprite selection.
   Both earlier certificates were superseded by strict matches. See `matching-loop.md`.
 - **CyberStorm.** A switch key outside the public extent could change while the body still passed.
@@ -172,6 +173,9 @@ stub cross-check and a repacking test.
 - Use one writer for canonical source and accepted state, with a lock and a rollback journal or
   atomic commit. Workers produce candidates only.
 - Run the full validation at acceptance and tooling boundaries, not after every hypothesis.
+- A contributor without the original can still check a rename or cleanup: build base and change, and
+  require the same bytes at the same addresses. This is only as good as the accepted base
+  (`registry.py show oracle-free-change-check`).
 - Write small negative tests for the verifier itself: an equal-length wrong byte, a tampered oracle,
   a diagnostic that must not override a strict failure (Kegg, Stunts).
 - Profile the verifier when it gets slow. DuckTales Amiga's full gate went from 24.5 to 7 minutes
@@ -186,7 +190,7 @@ Strict cores in finished or advanced projects, roughly measured in lines of Pyth
 |---|---|
 | Pre2 (TASM/TLINK MZ) | ~270 |
 | Overkill (TASM MZ) | ~280 |
-| Hercules (PE functions) | ~500 |
+| Hercules (PE functions, first gate) | ~500 |
 | Arabela (TP6 plus LZEXE, full file) | ~530 |
 | CERVII (TP6 full image) | ~710 |
 | Blood II (PE functions) | ~720 |

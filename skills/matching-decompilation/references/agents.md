@@ -3,9 +3,10 @@
 Parallelism multiplies throughput only when the work items really are independent. Otherwise it
 multiplies conflicts and supervision cost:
 
-- In one measured cohort, supervisor cost exceeded the combined worker cost (`stunts`).
-- In one actor run, compile and compare took 7.7 s while coordination and reasoning took about
-  36 minutes (`hercules`).
+- A strong supervisor over cheap workers can cost more than all of them together. In one Stunts cohort it was
+  about five times as much. The ratio depends on the prices of the models used.
+- Protection costs more than search when it runs per function. Hercules spent 17 targeted compiles and 585 in
+  all to accept six functions (`hercules_recon@8976151:docs/parallel_matching_2026_10_25.md`).
 
 ## When it helps
 
@@ -19,8 +20,9 @@ multiplies conflicts and supervision cost:
 
 - A shared blocker: a header set, ABI, compiler profile, data-ownership model or binder
   capability. Give it to one strong agent, then hand the answer back to the workers.
-- A frontier that has drained into structural blockers. DuckTales Amiga retired its fleet at
-  this point.
+- A frontier that has drained into structural blockers. DuckTales Amiga, SimAnt Win16 and Grand Prix built
+  schedulers or lease stores and then retired or never used them.
+- Supervisors under supervisors. They added 22 to 60 % of lead tokens and lost negative results on the way.
 - Work whose integration cost exceeds its search cost (see above).
 
 ## Rules that survived across projects
@@ -44,10 +46,14 @@ multiplies conflicts and supervision cost:
   - profile;
   - the hypothesis, its prediction and its falsifier;
   - the result class and first differing instruction;
-  - families tried, with output hashes;
+  - families tried, with output hashes and the reason each failed;
   - peer regressions;
   - the candidate source or patch path;
   - one next discriminator.
+- **Give each function one packet** of 1,500 to 6,000 tokens: best body and score, the declarations it uses,
+  original code with symbols, the first aligned differences, accepted functions with the same code there, and
+  causes already tried. Mark every cut, and how to see more. A failure that the packet does not print will be
+  repeated (`registry.py show function-packet`).
 - **Brief workers to extend shared mechanisms**, keep line endings, and return patches against a
   named HEAD. In DuckTales Amiga two workers solved the same dependency independently, and a
   CRLF rewrite turned 9 real edits into a 936-line diff.
@@ -98,6 +104,19 @@ available runner and resource limits. A working directory alone gives no isolati
 - Assign an independent review when evidence is shared or circular. A fresh build can
   reproduce the same wrong binding. Ask the reviewer for a counterexample or an
   independent source of the address.
+
+## Measure cost and stop in time
+
+- Count uncached, cached and output tokens separately. Codex includes cached tokens in its input number, Claude
+  does not. Use the last cumulative counter of each session and drop repeated events. Apply prices later.
+- Divide by bytes or functions that survive integration. Include failed workers and the supervisor.
+- The class of target changes cost per match far more than the model does: up to 40 times in CyberStorm.
+- Stop on stagnation, not on a fixed number of attempts: no new effective output, or a marginal cost
+  above about three times the recent median.
+
+**Record a failure so that it can be reused:** function, cause family, prediction, what would refute it, verdict
+(refuted, inconclusive, blocked), source and tool hashes, and what new evidence would reopen it. It is not a
+ban: CyberStorm wrongly withheld 55 functions because earlier reports existed.
 
 ## Avoid unnecessary infrastructure
 

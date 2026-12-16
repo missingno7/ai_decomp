@@ -20,6 +20,13 @@ Suppose a call moved by six bytes while its target moved by eight. With unchange
 length the relative displacement should increase by two. A different delta reopens the target
 identity or coordinates. A correct delta alone cannot identify the callee.
 
+## Check the original for its own bugs
+
+Scan the original code for registers and stack slots that are read before any write. Compilers of the time
+accepted unset locals, and a corrected body can never match. In Rayman the scan flagged 12 of 69 open
+functions, and about six closed as bugs of the original (`rayman_recon@4cbcc92:config/original_bugs.json`). A flagged
+path may be impossible, so treat each hit as a question.
+
 ## Check outside causes before shaping the body
 
 Many function mismatches are not caused by the function. Check these cheap external causes first.
@@ -40,7 +47,7 @@ variants before its real cause was found (`rayman`).
 
 Use inventories of calls, globals, fields and constants to prioritize checks. In one
 retrospective, 28 of 30 equal-inventory cases needed only a change in source form. So did
-14 of 30 flagged as different (`rayman_recon@d94c233:docs/CENSUS.md`). Check both verdicts
+14 of 30 flagged as different (`rayman_recon@4cbcc92:docs/CENSUS.md`). Check both verdicts
 against the disassembly. A different branch can select the same set of values.
 
 ## Classify the residue
@@ -52,13 +59,13 @@ before you act on it.
 |---|---|---|
 | Length or instruction mix differs a lot | Wrong compiler, version, model or flags. Wrong semantics, types or widths | Compile an accepted control under the same profile. Change one flag on one axis |
 | Same instructions, different registers | Allocator inputs: use counts and loop weight (TC 2.0/TC++ SI then DI; MSC7 two-word limit), declaration order (MSC 6 register locals), `register` keyword, value lifetime, expression identity (VC5 C2 webs), TU context | One declaration-order or lifetime change with a predicted register. Then check TU context |
-| Same code, different stack offsets | Local layout: MSC 5.10 orders BP homes by a name hash. Aggregates keep their full extent (MSC7). Block scope and frame reuse (VC5). EH state | Rename or rescope one local and predict the new offset |
-| Operands of a commutative operation swapped | Declaration or extern order (MSC7). Symbol and expression IDs from earlier code (VC5). C versus C++ front end (VC5 SIB base) | Restore genuine header/include order. Try the other front end |
+| Same code, different stack offsets | Local layout: MSC 5.10 orders BP homes by a name hash. Aggregates keep their full extent (MSC7). Declaration order (Watcom). Reference weight and size (VC5), first definition (Intel C). Block scope and frame reuse (VC5). EH state | Rename or rescope one local and predict the new offset |
+| Operands of a commutative operation swapped | Declaration or extern order (MSC7). Symbol and expression IDs from earlier code (VC5) | Shift the count with filler in scratch. If it moves, restore the genuine headers and include order |
 | Branch polarity, layout or tails | CFG shape: else-if against separate ifs, shared tails (TC `-Z`, MSC `/Os`), switch table thresholds, boolean lowering | Respell the control flow with the same semantics. Check the switch density threshold |
 | `push cs; call near` against `call far` | The callee is defined in the same TU (MSC, TC, TP) | Settle TU membership and definition order |
 | A NOP or alignment byte missing or extra | Per-function padding (MSC 5.10 `/O` pads odd functions; `/Os` does not). Linker fill against compiler fill | Check the profile per module. Verify ownership of padding before counting it |
 | Final `add sp,N` missing | MSC 5.x without `/Zd` or `/Zi` | Recompile with `/Zd` |
-| Data, BSS or literal offsets wrong | Definition order, literal pool order, BSS ordered by name hash (TC 2.0, TC++ 1.00, Watcom 10.x, MSC 5.10 statics), TP unit order | Rename or reorder against the known hash. Keep neutral storage names until it is solved |
+| Data, BSS or literal offsets wrong | Definition order, literal pool order, BSS ordered by name hash (TC 2.0, TC++ 1.00, Watcom, MSC 5.10 statics, VC5 and VC6 C++), TP unit order | Rename or reorder against the known hash. Keep neutral storage names until it is solved |
 | Code exact but relocation order wrong | LEDATA cut points (MSC `/Zi`, Watcom limits), assembler choice (MASM against TASM), module order, linker grouping | Parse the OMF records and change the record-splitting factor |
 | An untouched function changes when its neighbours change | TU context: GCC 4.4.1 `DECL_UID` and peephole scratch state, VC5 TU-wide symbol IDs, MSC 5.10 symbol-table pressure, TC inline-asm whole-TU restart | Hold the body fixed and change one real predecessor declaration. Compare all peers |
 
@@ -108,7 +115,8 @@ Choose the category that best explains the remaining evidence.
   that spans the module deserves attention before another local edit.
 - **Instrument the compiler only after the cause is narrowed.**
   - SimAnt Win16 ran the C7 allocator under Unicorn and checked it on 406 of 406 admitted sources.
-  - Blupi traced C1/C2 symbol IDs (60 of 60 predictions held) and closed two functions.
+  - Blupi predicted expression order from C1/C2 symbol IDs (60 of 60) and closed one function with its
+    allocator model.
   - Icy Tower used GCC dumps to locate the pass where two calls merge.
 
   It can also explain a residue without closing it. Blupi's allocator model left two functions

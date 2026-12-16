@@ -1,0 +1,230 @@
+# Ideas that failed, stayed inconclusive, or were overturned later. Read before repeating one: scripts/registry.py tried TEXT
+# outcome: failed (negative within the scope), inconclusive, void (the test was broken), overturned (a later result reversed it)
+
+[[tried]]
+id = "copies-in-one-file-vc5"
+idea = "Batch renamed copies of one function in a single VC5 file, as on Watcom"
+scope = "VC5 SP3 and RTM, /O2 /Gy, C and C++, four synthetic functions, 60 copies (tools/probes/vc5.py)"
+result = "Equal to the solo compile in 60 of 60 copies for 6 of 16 settings, and in only 1 to 27 of 60 for the other 10"
+outcome = "failed"
+refs = ["blood2_recon@26cae3d:docs/vc5_phase_model.md"]
+retry_if = "Only to screen functions that a probe showed to be insensitive. Otherwise use registry entry msvc-files-per-run"
+
+[[tried]]
+id = "pch-per-candidate-vc5"
+idea = "Precompile the real prefix and compile each candidate against it with /Yu"
+scope = "VC5 SP3 and RTM, /O2 /Gy, 16 synthetic settings (tools/probes/vc5.py)"
+result = "Fast with large headers (46/s against 15/s), but in 4 of 16 settings no candidate equalled the full compile"
+outcome = "failed"
+refs = ["blood2_recon@26cae3d:docs/vc5_phase_model.md"]
+retry_if = "The original unit itself used /Yu"
+
+[[tried]]
+id = "single-rewrites-vc5"
+idea = "Apply single mechanical rewrites to unresolved functions"
+scope = "VC5, 185 functions, 3,682 variants, one compile each"
+result = "37 small improvements, 0 strict"
+outcome = "failed"
+refs = ["blood2_recon@26cae3d:docs/compiler_knowledge.md"]
+retry_if = "Several written alternatives are tested together. This result does not cover combinations"
+
+[[tried]]
+id = "text-permuter-vc5"
+idea = "Regex permuter on two near misses"
+scope = "VC5 SP3 C++, 407 compiles"
+result = "0 improvements over the hand-made list"
+outcome = "failed"
+refs = ["blupi_recon@0722e7e:docs/research/PERMUTER.md"]
+
+[[tried]]
+id = "cpp-permuter-pilot-vc5"
+idea = "External cpp_permuter on Hercules functions"
+scope = "VC5 RTM, 22 compiles"
+result = "Two functions became instruction-equal, 0 strict"
+outcome = "inconclusive"
+refs = ["hercules_recon@8976151:docs/permuter_pilot_2026_10_25.md"]
+retry_if = "The budget is thousands of versions. 22 compiles say nothing about search"
+
+[[tried]]
+id = "declaration-order-vc5"
+idea = "Permute local declarations to move stack homes or registers"
+scope = "VC5 SP3 /O2 /GX and /O1"
+result = "Inert in blupi's micros; 1 to 2 % of sites change in Blood II's corpus"
+outcome = "failed"
+refs = ["blupi_recon@0722e7e:msvc5kb/micros/alloc/RESULTS.md", "blood2_recon@26cae3d:docs/compiler_knowledge.md"]
+retry_if = "Cheap to leave as one choice in a template: it did close eng3_1ec20 in Hercules"
+
+[[tried]]
+id = "neutral-respelling-vc5"
+idea = "Swap !x and x == 0, x++ and ++x, p[i] and *(p+i)"
+scope = "VC5 /O1 and /O2, 150 to 1,022 sites each"
+result = "0 sites changed"
+outcome = "failed"
+refs = ["blood2_recon@26cae3d:docs/compiler_knowledge.md"]
+
+[[tried]]
+id = "dead-code-steering-vc5"
+idea = "Steer the allocator with dead stores, if (0) or do {} while (0)"
+scope = "VC5 SP3 /O2"
+result = "Deleted before the first cost pass"
+outcome = "failed"
+refs = ["blupi_recon@0722e7e:docs/STEERING.md"]
+
+[[tried]]
+id = "hunk-combination-vc5"
+idea = "Recombine hunks of retained candidates"
+scope = "VC5, 69 compiles"
+result = "0 new strict"
+outcome = "inconclusive"
+refs = ["blood2_recon@26cae3d:docs/experiments/2026-12-01-campaign/lanes/c1201-combine.md"]
+retry_if = "Thousands of versions are affordable"
+
+[[tried]]
+id = "symptom-ranking"
+idea = "Rank the causing rule from the symptom of a residue"
+scope = "VC5, 77 historical cases"
+result = "Top-1 27 %, top-3 40 %; none of the closing edits in the second pass"
+outcome = "failed"
+refs = ["blood2_recon@26cae3d:docs/compiler_knowledge.md"]
+retry_if = "Used as a hint only. Never exclude an alternative because it ranks low"
+
+[[tried]]
+id = "batching-watcom-impossible"
+idea = "Conclusion that batching changes Watcom code"
+scope = "Watcom 10.6, 86 of 484 copies deviated"
+result = "The copies shared return tails in one segment. With a segment per copy 188 of 189 agree. The wrong conclusion cost seven weeks"
+outcome = "overturned"
+refs = ["rayman_recon@4cbcc92:docs/HANDOFF_AI_DECOMP.md", "rayman_recon@4cbcc92:docs/BSEARCH.md"]
+
+[[tried]]
+id = "one-compile-permuters-watcom"
+idea = "Permuter with one compile per version"
+scope = "Watcom 10.6 and 11.0"
+result = "0 of 19 open functions in Rayman, where the batched search solved 11 of the same 19"
+outcome = "failed"
+refs = ["rayman_recon@4cbcc92:docs/BSEARCH.md", "mdk_recon@f365f89:research/perm4/REPORT.md"]
+
+[[tried]]
+id = "large-grid"
+idea = "Larger 2D populations for template search"
+scope = "Watcom 11.0, planted cases"
+result = "16x12 and 24x16 clearly slower; 12x8 solved 25 of 44 held-out runs where 4x4 solved 38 (16 batches in flight)"
+outcome = "failed"
+refs = ["mdk_recon@f365f89:research/search_bench/shape_2026-12-16.jsonl", "mdk_recon@f365f89:research/search_bench/held_2026-12-16.jsonl"]
+retry_if = "Giant functions: four cases hint at it, too few to say"
+
+[[tried]]
+id = "grid-for-edit-search"
+idea = "Grid instead of a pool for the edit search"
+scope = "Watcom 10.6, 20 functions x 3 seeds"
+result = "10 against 12 of 60: no difference. Result files are not committed"
+outcome = "inconclusive"
+refs = ["rayman_recon@4cbcc92:docs/HANDOFF_AI_DECOMP.md"]
+
+[[tried]]
+id = "grid-beats-crossover-claim"
+idea = "First torus result: 29 of 45 against 22"
+scope = "Watcom 11.0, old engine, 14 distinct functions"
+result = "By function 4 wins to 0 (p = .125), and replaced by the held-out comparison of the new engine"
+outcome = "overturned"
+refs = ["mdk_recon@f365f89:research/search_bench/modes_2026-12-16.jsonl"]
+
+[[tried]]
+id = "long-structured-search-w95"
+idea = "Beam, Pareto and MAP-Elites search over written hypothesis spaces"
+scope = "Watcom 9.5: 54 CPU hours, then 71,500 compiles on 198 spaces"
+result = "0 new strict. Reduced and full unit agreed for 43 of 62 controls only"
+outcome = "failed"
+refs = ["lameduke_recon@1d92453:docs/FINDINGS.md", "lameduke_recon@1d92453:docs/SEARCH_RETROSPECTIVE.md"]
+retry_if = "The space is compiled in the full unit and batched"
+
+[[tried]]
+id = "compiler-internal-fitness"
+idea = "Use distance in allocator or stack-site state as fitness"
+scope = "Watcom 9.5, 45 development cases, 500 attempts"
+result = "15/15/15/12/14 solved: no better than comparing emitted code"
+outcome = "failed"
+refs = ["lameduke_recon@1d92453:docs/FINDINGS.md"]
+
+[[tried]]
+id = "flip-then-write"
+idea = "Force the winning allocator decision, then look for C that causes it"
+scope = "Watcom 9.5, 84 source builds; GCC 4.6.3, 34 functions and 23,065 proposals"
+result = "0 new strict in both"
+outcome = "failed"
+refs = ["lameduke_recon@1d92453:docs/TIEFLIP.md", "jng_recon@ca8e5ab:docs/supervisor_log.md"]
+
+[[tried]]
+id = "all-home-layouts"
+idea = "Walk every stack-home layout of a stuck function"
+scope = "Watcom, 7 functions in Rayman and 8 in MDK"
+result = "None closed. The cause was a missing name, not an order"
+outcome = "failed"
+refs = ["rayman_recon@4cbcc92:docs/BSEARCH.md", "mdk_recon@f365f89:docs/decisions.md"]
+
+[[tried]]
+id = "bytes-as-score"
+idea = "Use the number of differing bytes as the score"
+scope = "GCC 4.6.3 and Watcom 10.6"
+result = "GCC: led to equal size with half the blocks wrong. Watcom: one byte from exact, and the program added an offset twice"
+outcome = "failed"
+refs = ["jng_recon@ca8e5ab:docs/supervisor_log.md", "rayman_recon@4cbcc92:docs/BSEARCH.md"]
+
+[[tried]]
+id = "console-source-as-seed"
+idea = "Compile PlayStation source as a direct seed for hard PC functions"
+scope = "Watcom 10.6"
+result = "0 of 16 strict in the pilot, 0 of 15 twice on the hard tail. Drafts of whole untouched objects gave 8 of 23 and 8 of 29"
+outcome = "failed"
+refs = ["rayman_recon@4cbcc92:docs/COMPILER.md", "rayman_recon@4cbcc92:docs/SEEDING.md"]
+retry_if = "Objects nobody has worked on yet"
+
+[[tried]]
+id = "local-llm-proposer"
+idea = "Local language model proposes source shapes"
+scope = "Aztec C, Amiga"
+result = "0 promotions"
+outcome = "failed"
+refs = ["tales_recon@53b92b1:to_delete/MANIFEST.md"]
+retry_if = "The model writes alternatives for a fast search instead of single candidates"
+
+[[tried]]
+id = "c7-lifting"
+idea = "Symbolic lifter as the way to recover source"
+scope = "C 7.00 Win16 fragments"
+result = "101 of 678 strict controls, no open function. Whole-unit recovery from the DOS sibling finished the program"
+outcome = "failed"
+refs = ["simantw_recon@d2bf055:docs/grinder-lessons.md", "simantw_recon@d2bf055:docs/lifter.md"]
+
+[[tried]]
+id = "nested-supervisors"
+idea = "Supervising agents between the lead and cheap workers"
+scope = "Codex fleets"
+result = "22 to 60 % more lead tokens and reports that lost negatives"
+outcome = "failed"
+refs = ["codex_agents_monitor@bf06518:docs/orchestration-scaling.md"]
+
+[[tried]]
+id = "fleet-scheduler"
+idea = "Queue, leases and scheduler for a fleet of workers"
+scope = "tales, simantw, gp"
+result = "Retired or never used once the frontier drained. Plain briefs were enough"
+outcome = "failed"
+refs = ["tales_recon@53b92b1:docs/REUSE.md", "simantw_recon@d2bf055:docs/orchestration.md"]
+
+[[tried]]
+id = "object-certificate-own-bss"
+idea = "Certify a whole object while its source only declares data the original object owns"
+scope = "MDK input.c, 412 bytes of BSS"
+result = "Certificate withdrawn"
+outcome = "void"
+refs = ["mdk_recon@f365f89:docs/decisions.md"]
+retry_if = "The proof includes a control that turns a definition into extern"
+
+[[tried]]
+id = "compiler-option-census"
+idea = "Explain residues by a missing compiler option or another release"
+scope = "Watcom 10.6, all TUs, 40 options"
+result = "No option helped. 11.0 gave 669 and 10.6 gave 1,976 strict functions"
+outcome = "failed"
+refs = ["cyberstorm_recon@bb477ed:docs/status.md", "cyberstorm_recon@bb477ed:docs/codegen_rules.md"]

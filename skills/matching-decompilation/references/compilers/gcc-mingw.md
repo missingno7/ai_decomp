@@ -66,3 +66,13 @@ Useful controls are `icytower_rerecon@d9f72e3:experiments/game-main/play.jsonl`
 (rounds 155–159) and `icytower_rerecon@d9f72e3:tools/check_frame_paths.py`
 (the timer decision tree). The diagnostic uses the verifier's address bindings.
 It cannot establish those bindings or grant a match.
+
+## GCC 4.6.3 on Linux (ELF), a second data point
+
+From one C++ game, `jng_recon@ca8e5ab:docs/codegen_rules.md`. Do not carry rules between the two releases.
+
+| Observation | Compared with 4.4.1 above |
+|---|---|
+| Ordinary declarations placed in front of a TU changed no function | 4.4.1 showed effects through declaration IDs |
+| `peep2_find_free_register` keeps its search offset through the whole TU, so the order of **definitions** and the last scratch request of one function change a register in a later one. Restoring definition order closed several functions | Same mechanism, better supported here |
+| Stack objects are placed by size, then alignment, then declaration. The smallest are nearest the top, and of two equal ones the later declared has the higher address | Not tested |

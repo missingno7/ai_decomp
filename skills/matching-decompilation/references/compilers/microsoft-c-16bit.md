@@ -71,8 +71,10 @@ Tools in `C:\tools`:
 
 **Check the whole unit before selecting flags from fragments.** SimAnt Win16's MSC 7.00
 fragment profile `/AL /G2 /Gs /Oelw /NT<group>` remains valid for its recorded receipts.
-For a new whole unit there, start with `/AL /G2 /Gs /Oegilwz /Ob2 /GA /NT<segment>`, original
-function order and the actual segment name. The compact `/AL /G2 /Oxwz /Ob2 /GA /NT<segment>`
+For a new whole unit there, start with `/AL /G2 /Gs /Oegilwz /Ob2 /GA /Zi /NT<segment>`, original
+function order and the actual segment name. This line rebuilt the whole executable. With `/Zi` the
+source line layout decides where object records are cut, and so the order of relocation chains
+(`simantw_recon@d2bf055:README.md`). The compact `/AL /G2 /Oxwz /Ob2 /GA /NT<segment>`
 gave identical OMF on six fixed units. This is a reproducing configuration. The option
 expansions differ and the historical command line remains unknown.
 
@@ -130,9 +132,16 @@ The operational profile is recorded in `simantw_recon@61fdfb0f:AGENTS.md`.
     depends on link context, including symbol IDs. A useful control has both field kinds
     referring to one symbol (`pop2_recon@527792b:evidence/rtlink-probe/bucket-order/rule.md`,
     `pop2_recon@527792b:docs/codegen-rules.md`).
-- **Natural link versus oracle-ordered link.** In Stunts, the oracle-ordered build proves the
-  hybrid image. The separate LINK 3.65 experiment retains an ordered-relocation discrepancy
-  (`stunts_recon@76b6bfc:docs/freeze.md`).
+    The group order is a hash: the key is four words `(flags, 0, id, id)`, the bucket is the sum over
+    its 8 bytes of `ror16(byte, position)`, modulo 101. A new group goes to the head of its bucket, and
+    buckets are written from 0 up. Version 4.00 uses a 12-byte key. Verified on 22 held-out links
+    (`simant_recon@af2d293:evidence/toolchain/rtlink-order/model.py`). The linker's symbol ids for a
+    whole program are still an input.
+- **LINK 3.65 library search.** The needed members of a library load in physical order. Libraries are
+  visited in rotation. At most 512 found symbols are held per visit, so a root object that names
+  everything scrambles the order. With one library of game modules Stunts links to the original packed
+  file. The member order inside that library is taken from the image, and 49 pairs are unconstrained
+  (`stunts_recon@c4adf64:README.md`).
 
 ## Execution
 

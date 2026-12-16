@@ -38,8 +38,8 @@ Provenance keys (see `../sources.md`):
   archaeology when the boundaries are not unique.
 - **Keep unknown bytes explicit.** Leave them as labelled UNKNOWN `db` spans in the source.
   They count as debt, never as matched code or data. Reject `INCBIN` of original bytes. Make the
-  verifier *fail* when UNKNOWN is non-zero once the project claims full classification; Overkill's
-  verifier only reported it.
+  verifier *fail* when UNKNOWN is non-zero once the project claims full classification. The verifiers
+  of Overkill and Pre2 only report it.
 - **A bootstrap generator is disposable.** Decoding the image into source and using explicit
   bytes where the assembler re-encodes differently can produce the first exact image. Freeze that
   output as maintained source and delete the generator (Pre2 `8f21cee`).

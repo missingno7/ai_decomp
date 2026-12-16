@@ -1,0 +1,195 @@
+# Improvements that exist in one project and are missing in another. The receiving project decides.
+# checked: code (the gap was read in both files), tests (seen in test lists), inferred.
+# Delete an entry when the receiver has it or has refused it with a reason.
+
+[[backlog]]
+id = "unset-flow-check"
+what = "Flow-based definite assignment: today `if (x) a = 1; f(a);` passes the textual check, so a search can gain bytes by being wrong"
+source = "rayman_recon@4cbcc92:tools/bsearch_valid.py"
+missing_in = ["mdk_recon"]
+checked = "code"
+risk = "Fails open on code it cannot parse and on goto"
+
+[[backlog]]
+id = "worker-restart"
+what = "Restart a dead search worker once. Today an EOF from one child ends the run"
+source = "rayman_recon@4cbcc92:tools/pipepool.py"
+missing_in = ["mdk_recon"]
+checked = "code"
+
+[[backlog]]
+id = "edit-exceptions"
+what = "Isolate every exception of an edit generator. KeyError and RecursionError still end a run"
+source = "rayman_recon@4cbcc92:tools/bsearch.py"
+missing_in = ["mdk_recon"]
+checked = "code"
+
+[[backlog]]
+id = "function-pointer-parameters"
+what = "Accept one level of nested parentheses when finding a function body"
+source = "rayman_recon@4cbcc92:tools/bsearch_edits.py"
+missing_in = ["mdk_recon"]
+checked = "code"
+
+[[backlog]]
+id = "register-behind-home"
+what = "Score the register even where the stack home moved. Rayman folds it into a class, so only the byte term sees it"
+source = "mdk_recon@f365f89:tools/bsearch.py"
+missing_in = ["rayman_recon"]
+checked = "code"
+
+[[backlog]]
+id = "pointer-regex"
+what = "Anchor the regex that collects pointer types: `a * b * c` is read as types today"
+source = "mdk_recon@f365f89:tools/bsearch_ops.py"
+missing_in = ["rayman_recon"]
+checked = "code"
+
+[[backlog]]
+id = "cancel-at-limit"
+what = "Cancel batches at the time limit and keep jobs+2 pending instead of whole generations"
+source = "mdk_recon@f365f89:tools/forms.py"
+missing_in = ["rayman_recon"]
+checked = "code"
+
+[[backlog]]
+id = "template-sort-keys"
+what = "Template engine with sort keys for declaration order, and the report of instructions no version produced"
+source = "mdk_recon@f365f89:tools/forms.py"
+missing_in = ["rayman_recon"]
+checked = "code"
+
+[[backlog]]
+id = "commit-benchmarks"
+what = "Commit the raw results of search benchmarks so their counts can be checked"
+source = "mdk_recon@f365f89:research/search_bench/held_2026-12-16.jsonl"
+missing_in = ["rayman_recon"]
+checked = "code"
+
+[[backlog]]
+id = "hard-benchmark-cases"
+what = "Coupled and unreachable cases. Both current self-tests plant only reachable, separate answers"
+source = "lameduke_recon@1d92453:tools/msearch/benchmark.py"
+missing_in = ["mdk_recon", "rayman_recon"]
+checked = "code"
+
+[[backlog]]
+id = "source-policy-scan"
+what = "Scan raw and preprocessed source for asm, emit and pragma bodies in the gate. Rayman states the rule only in AGENTS.md"
+source = "mdk_recon@f365f89:tools/gate.py"
+missing_in = ["rayman_recon", "lameduke_recon", "kegg_recon", "ke4_recon"]
+checked = "code"
+
+[[backlog]]
+id = "include-digest"
+what = "Hash the include tree in the compiler wrapper, and keep the working directory length fixed instead of wcc<pid>"
+source = "mdk_recon@f365f89:tools/cc.py"
+missing_in = ["rayman_recon"]
+checked = "code"
+risk = "Path length changes code on 11.0 and not on 9.5. Nobody measured 10.6"
+
+[[backlog]]
+id = "one-negative-store"
+what = "Let the function packet read docs/attempts.jsonl. Today packet.py and capsule.py read two different stores"
+source = "mdk_recon@f365f89:tools/capsule.py"
+missing_in = ["mdk_recon"]
+checked = "code"
+
+[[backlog]]
+id = "unset-scan-original"
+what = "Scan the original code for reads before writes before searching for a body"
+source = "rayman_recon@4cbcc92:tools/unset.py"
+missing_in = ["mdk_recon", "blood2_recon", "hercules_recon"]
+checked = "code"
+
+[[backlog]]
+id = "contract-check"
+what = "Check prototypes and register contracts of callees against the original callers"
+source = "rayman_recon@4cbcc92:tools/contracts.py"
+missing_in = ["mdk_recon"]
+checked = "inferred"
+
+[[backlog]]
+id = "fast-vc5-search"
+what = "Template search with faithful VC5 batches (files per cl run)"
+source = "mdk_recon@f365f89:tools/forms.py"
+missing_in = ["blood2_recon", "hercules_recon"]
+checked = "code"
+risk = "Needs a COFF scorer, C++ members and several images. See docs/adoption-blood2-hercules.md in ai_decomp"
+
+[[backlog]]
+id = "peer-loss-fitness"
+what = "Report peers lost in every image for a candidate, not only at confirmation"
+source = "blood2_recon@26cae3d:scripts/agent/search.py"
+missing_in = ["mdk_recon", "rayman_recon"]
+checked = "inferred"
+
+[[backlog]]
+id = "host-wide-slots"
+what = "Put compile locks in one directory per host. Blood II's are under the checkout, so worktrees exceed the cap together"
+source = "blood2_recon@26cae3d:scripts/build.py"
+missing_in = ["blood2_recon", "hercules_recon", "mdk_recon", "rayman_recon"]
+checked = "code"
+
+[[backlog]]
+id = "commit-inventory"
+what = "Commit the function inventory. A clean clone cannot name the open functions today"
+source = "blood2_recon@26cae3d:scripts/agent/census.py"
+missing_in = ["blood2_recon"]
+checked = "code"
+
+[[backlog]]
+id = "omf-record-checks"
+what = "Reject truncated records and bad checksums in the OMF reader itself"
+source = "mdk_recon@f365f89:tools/omf.py"
+missing_in = ["kegg_recon", "rayman_recon", "lameduke_recon", "cyberstorm_recon", "ke4_recon"]
+checked = "code"
+
+[[backlog]]
+id = "omf-record-checks-16bit"
+what = "The same for 16-bit readers. Dave has no checksum check at all, and SimAnt's acceptance imports a permissive copy"
+source = "sam_recon@a885611:tools/omf.py"
+missing_in = ["dave_recon", "simant_recon"]
+checked = "code"
+
+[[backlog]]
+id = "ledata-overrun"
+what = "Reject LEDATA that overruns or overlaps its segment. All six Watcom-family readers accept it"
+source = "mdk_recon@f365f89:tools/objcert.py"
+missing_in = ["mdk_recon", "rayman_recon", "lameduke_recon", "kegg_recon", "ke4_recon", "cyberstorm_recon"]
+checked = "code"
+
+[[backlog]]
+id = "loc5-tests"
+what = "Tests for the TASM LOC=5 dialect, next to the code that implements it"
+source = "rayman_recon@4cbcc92:tests/test_tasm.py"
+missing_in = ["mdk_recon", "cyberstorm_recon", "lameduke_recon"]
+checked = "tests"
+
+[[backlog]]
+id = "batch-publication"
+what = "One build per batch with bisection, and verification without the writer lock"
+source = "stunts_recon@c4adf64:tools/batch_publish.py"
+missing_in = ["simantw_recon", "simant_recon", "pop2_recon"]
+checked = "code"
+
+[[backlog]]
+id = "wrong-stub-control"
+what = "Splice a wrong function into the whole-image link and require the gate to fail"
+source = "kegg_recon@3f53b59:docs/verification.md"
+missing_in = ["blupi_recon", "dazzle_recon"]
+checked = "tests"
+
+[[backlog]]
+id = "pre2-mutants"
+what = "difftest.py documents a --mutants switch that does nothing. Implement it or remove the line"
+source = "lemmings_recon@d01ed42:tests/adlib_engine.py"
+missing_in = ["pre2_recon"]
+checked = "code"
+
+[[backlog]]
+id = "pascal-identity-rule"
+what = "Demand identity evidence for an external call even when the decoded address is equal"
+source = "jazz_recon@8670ac9:tools/compare.py"
+missing_in = ["t602_recon", "m602_recon"]
+checked = "code"
