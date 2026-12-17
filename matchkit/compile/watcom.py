@@ -164,6 +164,7 @@ class Functions(Compared):
     free: functions of the file that may change, because they do not match yet. Every other one is protected.
     """
     layouts = ('beside', 'instead')
+    ERROR = r'\(\d+\): (Error! .*)'
 
     def __init__(self, compiler, source, names, target, frame='ebp', fit='grade', known=(), free=(), places=None):
         compiler.check()
@@ -217,8 +218,7 @@ class Functions(Compared):
         for self.layout in self.layouts:
             got = self.batch([self.start()]*n)
             if len(got) < n:
-                error = re.search(r'\(\d+\): (Error! .*)', self.log)
-                reasons.append(f'{self.layout}: copies do not compile. {error[1].strip() if error else self.log[-200:]}')
+                reasons.append(f'{self.layout}: copies do not compile. {self.error(self.log)}')
                 continue
             good = {name: sum(self.agrees(got[i][name], name) for i in got) for name in self.target}
             self.steady = min(good.values())/n                         # below 1: a search loses that share of its versions

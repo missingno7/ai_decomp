@@ -154,6 +154,8 @@ class Compiled(unittest.TestCase):
 
     def test_unset_locals_are_refused(self):
         self.assertIsNone(self.score(self.right.replace('    sum = 0;\n', '')))
+        self.assertEqual(self.p.refusal(self.right.replace('    sum = 0;\n', '')), 'reads a local before it is set')
+        self.assertIn('E1011', self.p.refusal(self.right.replace('count +=', 'missing +=')))
 
     def test_one_bad_version_does_not_take_the_others_along(self):
         bad = [self.right.replace('use(', 'use(('), self.right.replace('count +=', 'missing +=')]

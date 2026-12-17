@@ -306,6 +306,11 @@ class Planted(Problem):
 
 
 class Driver(unittest.TestCase):
+    def test_an_alternative_that_never_compiles_is_named_with_the_reason(self):
+        r = driver.run(Reasons, (), '[[a~~bbb~~bbbb]] [[c~~d]]', jobs=1)
+        self.assertEqual(r.refused, [('c1', 'bbb', 'E1: bbb'), ('c1', 'bbbb', 'E1: bbb')])
+        self.assertIn('not one version compiled with c1: bbb | c1: bbbb. E1: bbb', str(r))
+
     def test_finds_the_answer_and_reports_it(self):
         r = driver.run(Planted, (), PLANTED, jobs=1, first=True, versions=20000)
         self.assertEqual((r.finished, len(r.exact), r.rejected), ('first confirmed version', 1, []))
@@ -365,6 +370,14 @@ class Driver(unittest.TestCase):
     def test_workers(self):
         r = driver.run(Planted, (), PLANTED, jobs=2, first=True, versions=30000)
         self.assertEqual(len(r.exact), 1)
+
+
+class Reasons(Problem):
+    def evaluate(self, texts):
+        return {t: Result(1, t) for t in texts if 'bbb' not in t}
+
+    def refusal(self, text):
+        return 'E1: bbb'
 
 
 class Small(Problem):

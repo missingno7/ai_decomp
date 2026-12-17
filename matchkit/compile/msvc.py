@@ -238,6 +238,7 @@ class Functions(Compared):
     free: symbols of functions that may change, because they do not match yet or the linker dropped them.
     known: locals that may be read unset, because the original does it. also: other builds of the same source."""
     layouts = ('expanded', 'whole')
+    ERROR = r'\(\d+\) : ((?:fatal )?error .*)'
 
     def __init__(self, compiler, source, names, target, symbols=None, frame='esp', fit='grade', known=(), free=(), places=None, also=()):
         compiler.check()
@@ -290,8 +291,7 @@ class Functions(Compared):
         for self.layout in self.layouts:
             got = self.batch([self.start()]*3)
             if len(got) < 3:
-                error = re.search(r'\(\d+\) : ((?:fatal )?error .*)', self.log)
-                reasons.append(f'{self.layout}: copies do not compile. {error[1].strip() if error else self.log[-200:]}')
+                reasons.append(f'{self.layout}: copies do not compile. {self.error(self.log)}')
                 continue
             wrong = sorted({n for g in got.values() for n in g if g[n] != self.placed(self.real.code(self.symbols[n]), self.places_of, n)})
             if not wrong:
@@ -342,7 +342,9 @@ class Functions(Compared):
         for i, (data, log) in enumerate(self.compile(self.files(texts))):
             if data is None:
                 self.log = log
-            elif set(UNSET.findall(log)) <= self.allowed:
+            elif set(UNSET.findall(log))-self.allowed:
+                self.log = 'reads a local before it is set: '+', '.join(sorted(set(UNSET.findall(log))-self.allowed))
+            else:
                 obj = Object(data)
                 if all(s in obj.where for s in self.symbols.values()):
                     own = f'zv{i:05d}{Path(self.compile.name).suffix}'.encode()

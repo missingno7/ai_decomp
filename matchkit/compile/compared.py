@@ -1,4 +1,6 @@
 """The part of a compiler adapter that does not depend on the compiler: compare versions with the wanted code."""
+import re
+
 from ..problem import Problem, Result
 from ..x86.code import same_reference, wrong_references
 from ..x86.score import differing_bytes, score, stall
@@ -6,7 +8,12 @@ from .source import sections
 
 
 class Compared(Problem):
-    """Needs names, target, frame, fit, batch(texts) -> {index: {name: Code}} and refused(parts) -> bool."""
+    """Needs names, target, frame, fit, batch(texts) -> {index: {name: Code}}, refused(parts) -> bool and ERROR, the
+    pattern of the compiler's error message in self.log."""
+
+    def error(self, log):
+        m = re.search(self.ERROR, log)
+        return m[1].strip() if m else log[-200:]
 
     def evaluate(self, texts):
         out, live = {}, [t for t in texts if not self.refused(sections(t, self.names))]
@@ -17,6 +24,14 @@ class Compared(Problem):
                 n += differing_bytes(want.data, got[name].data)
             out[live[i]] = Result(total, tuple(got[name].key for name in self.names if name in got), n)
         return out
+
+    def refusal(self, text):
+        if self.refused(sections(text, self.names)):
+            return 'reads a local before it is set'
+        self.log = ''
+        if self.batch([text]):
+            return 'compiles alone'
+        return self.error(self.log)
 
     def explain(self, texts):
         got = self.batch(list(texts))

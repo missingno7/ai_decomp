@@ -28,6 +28,7 @@ class Report:
     rejected: list = field(default_factory=list)                       # exact for the search, refused by confirm: [(text, reason)]
     starts: list = field(default_factory=list)                         # best score of each population
     curve: list = field(default_factory=list)                          # [(versions, best score)]
+    refused: list = field(default_factory=list)                        # no version with it compiled: [(choice, text, reason)]
     stall: str = ''                                                    # without a confirmed version: what none of them reached
     choices: dict = field(default_factory=dict)                        # {choice: [(text, best score or None, uses in exact versions)]}
 
@@ -46,6 +47,8 @@ class Report:
             else:
                 known = sorted((r for r in rows if r[1] is not None), key=lambda r: r[1])
                 out.append(f'{name}: '+' | '.join(f'{s:.4g} {t or "(empty)"}' for t, s, _ in known))
+        for why in dict.fromkeys(w for *_, w in self.refused):
+            out.append('not one version compiled with '+' | '.join(f'{c}: {t or "(empty)"}' for c, t, w in self.refused if w == why)+f'. {why}')
         return '\n'.join(out+([self.stall] if self.stall else []))
 
 
@@ -102,6 +105,7 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
     S, here = Search(T, seed, **(settings or {})), factory(*args)
     report, t0, pending, results, hits = Report(), time.time(), [], {}, {}
     lowest = {c: [None]*n for c, n in T.size.items()}
+    lost = {}                                                          # {(choice, alternative): a version that was left out}
     fresh = [0, None]                                                  # this population: versions at its last gain, its best score
     workers = _Here(here) if jobs == 1 else _Pool(jobs, factory, args)
     flight, dry = 1 if jobs == 1 else jobs+2, False
@@ -131,6 +135,8 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
                 for _, g, t in batch:
                     r = got.get(t)
                     if r is None:
+                        for c in T.express(dict(g), S.rng)[1]:
+                            lost.setdefault((c, g[c]), t)
                         continue
                     if r.key not in results or (r.score, len(t)) < (results[r.key][0].score, len(results[r.key][2])):
                         results[r.key] = (r, g, t)
@@ -179,6 +185,8 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
     used = [(g, T.express(dict(g), S.rng)[1]) for _, g in report.exact]
     report.choices = {c: [(T.text[c][k], lowest[c][k], sum(c in u and g[c] == k for g, u in used)) for k in range(n)]
                       for c, n in T.size.items()}
+    never = [(c, k) for c, k in sorted(lost) if lowest[c][k] is None]
+    report.refused = [(c, T.text[c][k], here.refusal(lost[c, k])) for c, k in never[:8]]
     return report
 
 
