@@ -2,9 +2,11 @@
 import hashlib
 import os
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -170,6 +172,22 @@ class Compiled(unittest.TestCase):
         texts[7] = texts[7].replace('use(', 'use((')
         self.assertEqual((len(p.batch(texts)), len(runs)), (39, 2))
         self.assertEqual(p.most, 120)
+
+    def test_a_version_that_hangs_the_compiler_counts_as_not_compiled(self):
+        """Only that version is lost, and the limit follows the usual time"""
+        p, limits, real = self.problem('target'), [], W.Compiler.__call__
+        hang, good = self.right.replace('10', '77'), self.right.replace('10', '12')
+
+        def call(cc, text, seconds=0):
+            limits.append(seconds)
+            if '77' in text:
+                raise subprocess.TimeoutExpired('WCC386', seconds)
+            return real(cc, text, seconds)
+        with mock.patch.object(W.Compiler, '__call__', call):
+            got = p.evaluate([self.right, hang, good])
+            self.assertEqual(set(got), {self.right, good})
+            self.assertIn('did not finish', p.refusal(hang))
+        self.assertGreaterEqual(min(limits), 30)
 
     def test_too_many_copies_for_the_compiler(self):
         p = self.problem('target')

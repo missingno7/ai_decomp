@@ -37,6 +37,7 @@ if __name__ == '__main__':                                  # the workers import
     print(run(Functions, (compiler, source, ['f'], target, 'esp'), template, minutes=5, jobs=12))
 ```
 
+- No template yet? `matchkit.search.auto.template(body, types)` writes one, and `run(..., start=True)` begins at that body.
 - The frame is `'ebp'`, or `'esp'` for functions that address their locals through ESP. On 61 such
   functions both settings needed the same number of versions.
 - List an inlined helper in front of its caller, with its own target if it has one.
@@ -77,7 +78,7 @@ Cut along these lines. Each has at least two real users today.
 ```text
 matchkit/
   problem.py   evaluate, confirm: all that search and compile know of each other
-  search/      template, population, driver                         no compiler, no format
+  search/      template, population, driver, auto, csyntax          no compiler, no format
   unset.py     refuses versions that read unset locals              C text
   x86/         align, score. Planned: unset-read scan of the original
   formats/     omf, coff, pe. Planned: le, mz (one per dialect)     bytes in, records out, strict
@@ -127,6 +128,7 @@ Each step is useful alone and can be the last one.
 | 1 | Offer the backlog to MDK and Rayman at their next pause | Each entry is taken or refused with a reason |
 | 2 | Parity on Blood II's own accepted functions | Done 2026-12-17. 4,057 of 4,060 equal, three wrong constants found in accepted source |
 | 3 | Write the benchmark set, at first 20 VC5 and 20 Watcom cases | Two runs give equal results |
+| 3b | Automatic template, with a check against matched code | Done 2026-12-17. [Results and next steps](evolutionary-matching.md#what-the-genome-can-write-and-the-plan) |
 | 4a | `matchkit/search` from `forms.py`, with a Watcom adapter | Done 2026-12-17. Same versions in the same order as MDK's engine, same score except for indirect jumps |
 | 4b | Trial on Lame Duke's open functions | Done 2026-12-17, see below |
 | 4c | VC5 adapter | Done 2026-12-17 |

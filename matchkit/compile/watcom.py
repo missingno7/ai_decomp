@@ -22,6 +22,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -52,7 +53,7 @@ class Compiler:
         if got != self.sha256:
             raise ValueError(f'{self.exe} has SHA-256 {got}, expected {self.sha256}')
 
-    def __call__(self, text):
+    def __call__(self, text, seconds=0):
         """(object bytes or None, messages)"""
         if self.scratch:
             Path(self.scratch).mkdir(parents=True, exist_ok=True)
@@ -67,7 +68,7 @@ class Compiler:
             env = {'SYSTEMROOT': os.environ.get('SYSTEMROOT', ''), 'WATCOM': str(root), 'INCLUDE': f'{work};{root/"H"}',
                    'PATH': str(Path(self.exe).parent), 'TMP': str(work), 'TEMP': str(work)}
             r = subprocess.run([self.exe, *self.flags, self.name, '-fo=o.obj'], cwd=work, env=env, capture_output=True,
-                               timeout=self.timeout)
+                               timeout=seconds or self.timeout)
             obj = work/'o.obj'
             log = (r.stdout+r.stderr).decode('latin1')
             listed = work/(Path(self.name).stem+'.err')
@@ -193,7 +194,7 @@ class Functions(Compared):
         self.allowed = set()
         for a, b, e in self.places.values():
             self.allowed |= unset(self.source[b:e], self.words)
-        self.most, self.layout, self.steady = 120, 'beside', 1.
+        self.most, self.layout, self.steady, self.usual = 120, 'beside', 1., 0.
         self.real = self._object(self.source)
         if self.real is None:
             raise ValueError('the source does not compile: '+self.log[-300:])
@@ -202,7 +203,16 @@ class Functions(Compared):
             raise ValueError(f'the compiled file has no public {missing}')
 
     def _object(self, text):
-        data, self.log = self.compile(text)
+        """Some versions make a compiler hang. They count as not compiled after a multiple of the usual time."""
+        t0, usual = time.time(), self.usual
+        try:
+            data, self.log = self.compile(text, usual and max(30, 10*usual))
+        except subprocess.TimeoutExpired:
+            if not usual:
+                raise
+            self.log = '(1): Error! the compiler did not finish'
+            return None
+        self.usual = max(usual, time.time()-t0)
         return Object(data) if data else None
 
     def start(self):

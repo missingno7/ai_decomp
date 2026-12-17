@@ -92,17 +92,19 @@ class _Pool:
             pass
 
 
-def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, first=False, settings=None, keep=30, patience=40000, starts=1):
+def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, first=False, settings=None, keep=30, patience=40000, starts=1, start=False):
     """factory(*args) makes the Problem. jobs=1 runs in this process and gives the same result every time.
 
     first: stop at the first confirmed version. versions: stop after this many, for comparisons.
     patience: stop after this many versions without a better score, or start again with the next seed. None: never.
-    starts: populations to try one after the other. The same best score from each is a stronger sign of a missing alternative."""
+    starts: populations to try one after the other. The same best score from each is a stronger sign of a missing alternative.
+    start: True begins at the text as it stands, the first alternative everywhere, as a template of auto.py needs. Or a genome."""
     unknown = set(settings or ())-set(DEFAULT)
     if unknown:
         raise ValueError(f'unknown settings {sorted(unknown)}')
     T = template if isinstance(template, Template) else Template(template)
-    S, here = Search(T, seed, **(settings or {})), factory(*args)
+    origin = T.first() if start is True else start or None
+    S, here = Search(T, seed, origin, **(settings or {})), factory(*args)
     report, t0, pending, results, hits = Report(), time.time(), [], {}, {}
     lowest = {c: [None]*n for c, n in T.size.items()}
     lost = {}                                                          # {(choice, alternative): a version that was left out}
@@ -161,7 +163,7 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
                     report.finished = f'no better score in {patience} versions'
                     fresh[1] = None
                 else:                                                  # results of the old population still count, but not here
-                    S, fresh = Search(T, seed+len(report.starts), **(settings or {})), [report.versions, None]
+                    S, fresh = Search(T, seed+len(report.starts), origin, **(settings or {})), [report.versions, None]
             elif time.time()-t0 >= minutes*60:
                 report.finished = 'time'
     finally:

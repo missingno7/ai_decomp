@@ -20,6 +20,9 @@ much less than the quality of the template, the speed of a compile and the hones
 | A 4x4 grid beats one hill-climbing cell | 25 against 21 solved, one seed | Weak |
 | Graded scores beat counting instructions | 27 cases, fails the same correction | Weak |
 | A grid beats a pool for single edits | 10 against 12 of 60, results not committed | No difference seen |
+| A wider genome beats a better engine | 46 past Lame Duke fixes, equal time: types and order 5, Rayman's automatic template 7, ours 13. A population that keeps a missing instruction: 8 | Good, one project, and the forms were extended on this set |
+| The score leads to the answer | 38 of these fixes taken apart: following single edits reaches 20, but 34 have a path that never gets worse in steps of two | Good. Coupled edits belong into one space |
+| A hint about the kind of construction helps | 11 fixes, 3 seeds: median 180 versions with only the right kinds, 540 without, 600 with wrong ones. 31, 27 and 22 of 33 runs solved. Hints from the habits of the whole project: no clear gain | Optimistic: the hints came from the known answers |
 | Fitness from inside the compiler beats emitted code | Lame Duke: 15/15/15/12/14 solved | Refuted there |
 | Computing a decision beats searching for it | Watcom stack homes: 44 of 52 orders computed exactly, median 8 s | Good, per compiler release |
 | Volume without reasoning closes hard functions | Blood II 3,682 rewrites, Lame Duke 71,500 compiles: 0 strict | Refuted at those settings |
@@ -56,13 +59,50 @@ Other sources: [Schulte et al. 2018](https://www.cs.unm.edu/~eschulte/data/bed.p
 [LEVI](https://arxiv.org/pdf/2605.09764), [Echo](https://arxiv.org/pdf/2609.18706). FunSearch and AlphaEvolve I know
 from abstracts only.
 
+## What the genome can write, and the plan
+
+Matched code is where the answer is known. `tools/probes/coverage.py` rewrites one place of an accepted function and asks whether the
+template made from that text contains the original. 2,792 functions of MDK, Rayman and Lame Duke, 40 places each, and for the last column
+525 functions of Lame Duke compiled with Watcom 9.5b:
+
+| Construction | In functions | Rayman's generator | `auto.py` | Changes the code |
+|---|---|---|---|---|
+| `x > 5` or `x >= 6` | 20 % | 0 of 40 | 39 | 99 % |
+| Which side of an if/else comes first | 20 % | 0 | 34 | 94 % |
+| `do` behind a test | 3 % | 0 | 39 | 94 % |
+| `if/else` instead of `?:` | 9 % | 0 | 39 | 86 % |
+| Order of the cases | 7 % | 0 | 39 | 85 % |
+| Type of a local | 28 % | 29 | 29, `full` 40 | 84 % |
+| Order of two assignments | 48 % | 25 | 40 | 62 % |
+| `a = 0; b = 0;` or `a = b = 0;` | 18 % | 0 | 38 | 52 % |
+| A `for` loop written as `while` before | 17 % | 0 | 30 | 48 % |
+| A local that names one value | 4 % | 0 | 10 | 48 % |
+| `a[i++] = x;` | 3 % | 0 | 38 | 40 % |
+| Order in a sum, in a comparison | 27 %, 34 % | 25, 0 | 38, 40 | 35 %, 22 % |
+| `x += e` | 23 % | 0 | 40 | 19 % |
+| A cast | 15 % | 0 | 0 | 17 % |
+| `!x`, `x << 3`, `a && b`, early return, `continue` | up to 24 % | 0 | left out | 0 to 1 % |
+
+Rayman's generator does more than this table shows; only the constructions listed were tested. Open functions then lack 355 of 29,350
+instructions in every version, against 2,925 in the stored body alone. That an instruction appears somewhere does not prove that the right
+form is there, and none of the 22 closed. But the list of missing forms is now short, and these come first:
+
+| # | Next | Why | Done when |
+|---|---|---|---|
+| 1 | Templates for inlined helpers together with all their callers | In Lame Duke most differing instructions of displayrooms, dobonus, prelevel, operatesectors and processinput lie in inlined helpers. Three of four hard fixes needed it | A past fix in a helper is found from the caller |
+| 2 | Regions: learn which instructions a choice touches and put the best version of each region together | Large functions have up to 48 separate differences, 100 to 480 choices and only 2,000 to 4,000 versions in 8 minutes. One good region is lost when another gets worse | More past fixes above 150 choices, same time |
+| 3 | Shared return tails | 68 of 622 accepted functions of Lame Duke cannot be batched | `probes/watcom.py layout` accepts them |
+| 4 | One check for hopeless cases before a search: unset reads, instructions no accepted function has, unknown globals in the draft | MDK: six functions were inline assembly and at least five stored drafts were wrong programs | The four known MDK cases are flagged, accepted functions are not |
+| 5 | The stall report names the missing form, and a model answers with hints or lines for the template | Reasoning is worth most where an instruction never appeared | Roadmap step 3 set, with and without |
+| 6 | `coverage.py` and the same test for VC5 and Blood II | What changes the code differs by compiler | A table like this one |
+
 ## Which search for which state
 
 | State of the function | Method | Why |
 |---|---|---|
 | Wrong program | None. Fix the logic | A search gains bytes with wrong programs |
 | Structure understood, several natural spellings | Template on a 4x4 torus, then four times larger if it stalls | The space is small and coupled |
-| Nearly exact, no idea what is left | Edit search with undo edits and merging | Nobody has to name the alternatives |
+| Correct body, no idea what is left | `auto.py`, then the edit search with undo edits and merging | Nobody has to name the alternatives |
 | Only stack homes differ, Watcom | Compute the order | Exact, seconds |
 | Several partial candidates of a C++ unit | Hunk combination, then a template from the hunks | Keeps what each one solved |
 | Residue moves with filler declarations | None in the body. Recover headers and order | The cause is outside |

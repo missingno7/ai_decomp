@@ -6,9 +6,12 @@
     [[name?a~~b]]      follows the choice `name`: the same alternative number, so a declaration and its uses go together
     <<                 on lines of their own around plain declarations: their order is sampled too
     >>
-    <<;                the same around assignments. One per line, deeper indented lines belong to it. One that mentions the
-    >>                 variable of an earlier one, or sets what an earlier one mentions, stays behind it. Only names are seen:
-                       calls and stores through pointers are for the author to keep out
+    <<;                the same around assignments. One per line, deeper indented lines belong to it. One that mentions what an
+    >>                 earlier one sets, or sets what an earlier one mentions, stays behind it. Only the text is seen: calls and
+                       stores that may overlap are for the author to keep out
+    <<:                pieces of text in any order, separated by lines that contain only --. They may contain other blocks
+    --
+    >>
 
 A version is a genome: {choice: number, (block, declared name): sort key}. Sort keys stay when a choice adds or removes a
 name, so a change of structure does not scramble the order of the others.
@@ -19,7 +22,9 @@ import re
 from functools import lru_cache
 
 NAME = re.compile(r'(\w+)([=?])(?!=)')
-DECLARATION = re.compile(r'((?:const |unsigned |signed )*(?:struct\s*\w*\s*\{.*\}|(?:struct )?\w+))'
+BLOCK = re.compile(r'(?m)^<<(\d+)([;:]?)\n((?:(?!<<\d+[;:]?$|[ \t]*>>[ \t]*$).*\n)*)[ \t]*>>[ \t]*(?:\n|\Z)')   # one without another inside
+BEFORE = 'const', 'volatile', 'far', '_far', '__far', 'near', '_near', '__near', 'huge', '_huge', '__huge'     # in front of a name
+DECLARATION = re.compile(r'((?:const |static |register |volatile |unsigned |signed )*(?:(?:struct|union)\s*\w*\s*\{.*\}|(?:struct |union |enum )?\w+(?: int\b)?))'
                          r'(?:\s+|(?=[*(]))([*(\s]*[A-Za-z_].*)$', re.S)
 
 
@@ -43,7 +48,8 @@ def parse(text, i=0, depth=0):
             alts.append(seq)
             return alts, i+2
         else:
-            index += (text[i] == '[')-(text[i] == ']' and index > 0)
+            if text[i-1:i+2] != f"'{text[i]}'":                        # not the character '['
+                index += (text[i] == '[')-(text[i] == ']' and index > 0)
             buf += text[i]
             i += 1
     if depth:
@@ -81,11 +87,14 @@ def items(block):
                     m = DECLARATION.match(part[0])
                     if not m:
                         raise ValueError('not a declaration: '+part[0])
-                    out += [(m[1], d, re.search(r'[A-Za-z_]\w*', d)[0]) for d in (m[2], *part[1:])]
+                    out += [(m[1], d, next(x for x in re.findall(r'[A-Za-z_]\w*', d) if x not in BEFORE)) for d in (m[2], *part[1:])]
                 part = []
     if block[at:].strip():
         raise ValueError('no ; after '+block[at:].strip())
     return out
+
+
+SET = re.compile(r'\s*([^=;]+?)\s*(?:(?:[-+*/%&|^]|<<|>>)=|(?<![<>!=])=)(?!=)')
 
 
 @lru_cache(maxsize=None)
@@ -102,14 +111,22 @@ def statements(block):
         else:
             texts[-1] += line+'\n'
     out, seen = [], []
+
+    def uses(flat, words, left):                                       # p->x and a[i] count where the same text appears
+        return left in words if re.fullmatch(r'\w+', left) else left in flat
     for text in texts:
-        m = re.match(r'\s*([A-Za-z_]\w*)\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)', text)
-        if not m or not text.rstrip().endswith(';'):
-            raise ValueError('not an assignment to a variable: '+text.strip())
-        words = set(re.findall(r'[A-Za-z_]\w*', text))
-        after = {i for i, (name, old) in enumerate(seen) if name in words or m[1] in old}
-        out.append((text, m[1]+'='*sum(name == m[1] for name, _ in seen), after))
-        seen.append((m[1], words))
+        sets = []
+        for part in text.split(';'):
+            at = 0
+            while m := SET.match(part, at):                            # a = b = 0 sets two
+                sets.append(re.sub(r'\s+', '', m[1]))
+                at = m.end()
+        if not SET.match(text) or not text.rstrip().endswith(';'):
+            raise ValueError('not an assignment: '+text.strip())
+        words, flat = set(re.findall(r'[A-Za-z_]\w*', text)), re.sub(r'\s+', '', text)
+        after = {i for i, (_, old, f, w) in enumerate(seen) if any(uses(flat, words, x) for x in old) or any(uses(f, w, x) for x in sets)}
+        out.append((text, sets[0]+'='*sum(n == sets[0] for n, *_ in seen), after))
+        seen.append((sets[0], sets, flat, words))
     return out
 
 
@@ -118,7 +135,7 @@ class Template:
 
     def __init__(self, text):
         text = text.replace('\r\n', '\n')
-        if re.search(r'(?m)(?:\]\]|~~|\|\||[=?])[ \t]*<<;?[ \t]*$', text):
+        if re.search(r'(?m)(?:\]\]|~~|\|\||[=?])[ \t]*<<[;:]?[ \t]*$', text):
             raise ValueError('<< must stand on its own line')
         if '[[[' in text:
             line = next(x for x in text.split('\n') if '[[[' in x)
@@ -128,7 +145,7 @@ class Template:
         def mark(m):
             blocks[0] += 1
             return f'<<{blocks[0]}{m[1]}\n'
-        marked = re.sub(r'(?m)^[ \t]*<<(;?)[ \t]*\n', mark, text.strip()+'\n')
+        marked = re.sub(r'(?m)^[ \t]*<<([;:]?)[ \t]*\n', mark, text.strip()+'\n')
         self.seq = number(parse(marked)[0], [0])
         self.size, self.text, followers = {}, {}, []
 
@@ -151,11 +168,17 @@ class Template:
             if self.size.get(name) != count:
                 raise ValueError(f'[[{name}?..]] has {count} alternatives, its choice has {self.size.get(name)}')
 
-    def express(self, g, rng):
+    def first(self):
+        """The genome of the text as it stands: the first alternative everywhere and every block in its written order."""
+        g = dict.fromkeys(self.size, 0)
+        self.express(g)
+        return g
+
+    def express(self, g, rng=None):
         """(text, choices in use, [names per declaration block]).
 
         A name without a sort key gets one: that of the same name in another block, else a random one, often near the names
-        of the same type. g is completed in place."""
+        of the same type. Without rng they keep the order of the text. g is completed in place."""
         used, blocks = set(), []
 
         def render(seq):
@@ -169,11 +192,16 @@ class Template:
             return ''.join(out)
 
         def ordered(m):
+            if m[2] == ':':
+                pieces = re.split(r'(?m)^[ \t]*--[ \t]*\n', m[3])
+                return moved(m[1], [(p, p.strip().split('\n')[0], set()) for p in pieces])
             if m[2]:
                 return moved(m[1], statements(m[3]))
             declared, block, near = items(m[3]), m[1], {}
-            for kind, _, name in declared:
-                if (block, name) not in g:
+            for n, (kind, _, name) in enumerate(declared):
+                if rng is None:
+                    g.setdefault((block, name), n/64)
+                elif (block, name) not in g:
                     other = [g[k] for k in g if isinstance(k, tuple) and k[1] == name]
                     if kind not in near:
                         near[kind] = rng.random()
@@ -182,20 +210,22 @@ class Template:
             blocks.append([(block, name) for _, _, name in declared])
             rows = []
             for kind, declarator, _ in declared:
-                if rows and rows[-1][0] == kind and '=' not in declarator+rows[-1][1][-1]:
+                if rows and rows[-1][0] == kind and declarator[0] not in '_cfhnv' and '=' not in declarator+rows[-1][1][-1]:
                     rows[-1][1].append(declarator)
                 else:
                     rows.append((kind, [declarator]))
             return ''.join(f'    {kind} {", ".join(ds)};\n' for kind, ds in rows)
 
         def moved(block, rows):
-            for _, name, _ in rows:
-                g.setdefault((block, name), rng.random())
+            for n, (_, name, _) in enumerate(rows):
+                g.setdefault((block, name), n/64 if rng is None else rng.random())
             left, out = dict(enumerate(rows)), []
             while left:                                                # the lowest key among those that may come now
                 i = min((i for i, r in left.items() if not r[2] & left.keys()), key=lambda i: (g[block, left[i][1]], i))
                 out.append(left.pop(i))
             blocks.append([(block, name) for _, name, _ in out])
             return ''.join(text for text, _, _ in out)
-        text = re.sub(r'(?ms)^<<(\d+)(;?)\n(.*?)^[ \t]*>>[ \t]*\n', ordered, render(self.seq)).rstrip('\n')
-        return text, used, blocks
+        text, n = render(self.seq), 1
+        while n:
+            text, n = BLOCK.subn(ordered, text)
+        return text.rstrip('\n'), used, blocks

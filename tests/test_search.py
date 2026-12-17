@@ -70,7 +70,7 @@ class Parsing(unittest.TestCase):
     def test_statements(self):
         rows = template.statements('    a = p.x;\n    b = a +\n        c;\n    c = 1;\n    a += 2;\n    d <<= 3;\n')
         self.assertEqual([(name, after) for _, name, after in rows], [('a', set()), ('b', {0}), ('c', {1}), ('a=', {0, 1}), ('d', set())])
-        for bad in ('    f(a);\n', '    if (a == 1) b = 2;\n', '    a == 1;\n', '    a[1] = 2;\n', '    a = 1\n'):
+        for bad in ('    f(a);\n', '    if (a == 1) b = 2;\n', '    a == 1;\n', '    a <= 1;\n', '    a = 1\n'):
             with self.subTest(bad), self.assertRaises(ValueError):
                 template.statements(bad)
 

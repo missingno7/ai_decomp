@@ -254,3 +254,21 @@ result = "No function closed by itself. 5 of 27 gave the best body so far, one o
 outcome = "failed"
 refs = ["rayman_recon@3e86806:docs/HANDOFF_AI_DECOMP.md"]
 retry_if = "The queue looks up the state and the best body when it takes a function"
+
+[[tried]]
+id = "population-keeps-a-missing-instruction"
+idea = "Every second population has to keep one original instruction that the best version lacks"
+scope = "Watcom 9.5b, 43 past fixes of Lame Duke, 150 s each, one seed"
+result = "8 solved against 7 without it, three others ended nearer. Offering more forms gave 13"
+outcome = "inconclusive"
+refs = ["rayman_recon@3c09836:tools/choices.py"]
+retry_if = "The report says coupled and the template is known to be complete. Rayman closed functions by fixing such a choice by hand"
+
+[[tried]]
+id = "hints-from-the-habits-of-a-project"
+idea = "Weigh each kind of choice by how often the matched code of the project uses the rarer form"
+scope = "Watcom 9.5b, 13 past fixes of Lame Duke that the search can solve, 3 seeds, and its open functions"
+result = "Past fixes: 35 of 39 runs exact against 34, median 540 versions against 720. 22 open functions, one run each: 6 ended nearer, 9 further away, none exact, and more instructions stayed unproduced (482 against 355). A hint with the right kinds for the function: 31 of 33 against 27, median 180 against 540"
+outcome = "inconclusive"
+refs = ["matchkit/search/population.py"]
+retry_if = "The weights come from the place itself, for example from accepted functions with the same instructions at the difference"

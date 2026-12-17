@@ -10,15 +10,24 @@ From mdk_recon@f365f89:tools/forms.py, same behaviour for the same random number
 """
 import random
 
-DEFAULT = dict(grid='4x4', hood='cross', tries=1, cross=.6, order='one', choices=1., moves=1.5, fresh=0.)
+DEFAULT = dict(grid='4x4', hood='cross', tries=1, cross=.6, order='one', choices=1., moves=1.5, fresh=0., likely=None)
 
 
 class Search:
-    def __init__(self, template, seed=1, **p):
+    def __init__(self, template, seed=1, start=None, **p):
+        """start: a genome. The population begins with it and near it, not at random.
+
+        likely: {first letters of names of choices: how often such a choice changes, where 1 is usual}. 0: never, it keeps its first
+        alternative. This is where the author of a template says which constructions to expect."""
         self.T, self.rng, self.p = template, random.Random(seed), {**DEFAULT, **p}
         self.w, self.h = (int(x) for x in self.p['grid'].split('x'))
+        self.start, self.weight = start, {k: self.likely(k) for k in template.size}
         self.cells, self.queue, self.seen, self.repeats = [None]*(self.w*self.h), [], set(), 0
         self.hood = [self.around(i) for i in range(self.w*self.h)]
+
+    def likely(self, name):
+        known = [k for k in self.p['likely'] or () if name.startswith(k)]
+        return self.p['likely'][max(known, key=len)] if known else 1
 
     def around(self, i):
         x, y, w, h = i % self.w, i//self.w, self.w, self.h
@@ -36,7 +45,7 @@ class Search:
         return min(self.rng.choices(hood, k=2), key=lambda r: r[0])[1] if hood else None
 
     def random(self):
-        return {k: self.rng.randrange(n) for k, n in self.T.size.items()}
+        return {k: self.rng.randrange(n) if self.weight[k] else 0 for k, n in self.T.size.items()}
 
     def cross(self, a, b):
         """Every choice from one of the parents. The order: 'one' takes each block from one parent, 'keys' every name on its own."""
@@ -58,14 +67,14 @@ class Search:
 
     def mutate(self, g, used, blocks, least=1):
         """Change choices that are in use and move names. At least `least` changes: a copy of the parent teaches nothing."""
-        rng, live, many = self.rng, [k for k in used if self.T.size[k] > 1], [b for b in blocks if len(b) > 1]
+        rng, live, many = self.rng, [k for k in used if self.T.size[k] > 1 and self.weight[k]], [b for b in blocks if len(b) > 1]
         c, m = self.count(self.p['choices']) if live else 0, self.count(self.p['moves']) if many else 0
         if c+m < least:
             if live and (not many or rng.random() < self.p['choices']/(self.p['choices']+self.p['moves'])):
                 c = least
             else:
                 m = least if many else 0
-        for k in rng.sample(sorted(live), min(c, len(live))):
+        for k in self.some(sorted(live), min(c, len(live))):
             g[k] = (g[k]+rng.randrange(1, self.T.size[k])) % self.T.size[k]
         for _ in range(m):
             b = rng.choices(many, weights=[len(b) for b in many])[0]
@@ -90,8 +99,19 @@ class Search:
             g.update(zip(o, keys))
         return g
 
+    def some(self, names, n):
+        if not self.p['likely']:
+            return self.rng.sample(names, n)
+        return sorted(names, key=lambda k: self.rng.random()**(1/self.weight[k]))[len(names)-n:]
+
     def child(self, i):
         a = None if self.rng.random() < self.p['fresh'] else self.parent(i)
+        if a is None and self.start:
+            g = dict(self.start)
+            for _ in range(self.rng.randint(1, 8) if self.seen else 0):    # the first one is the start itself
+                _, used, blocks = self.T.express(g, self.rng)
+                self.mutate(g, used, blocks)
+            return g, self.T.express(g, self.rng)[0]
         if a is None:
             g = self.random()
             return g, self.T.express(g, self.rng)[0]

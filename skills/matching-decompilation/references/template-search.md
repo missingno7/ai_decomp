@@ -88,7 +88,19 @@ A template that contains the answer closed within about 1,000 to 4,000 versions 
 4. Record the template, seeds, versions, distinct outputs and verdict. Record failures too: print them in the next
    packet for this function.
 
-## Without a template
+## Without a template of your own
+
+`matchkit/search/auto.py` writes one from the body: types, scopes, locals added and removed, loop and branch forms, order of
+statements and operands (`registry.py show auto-template`). Use it first on every correct body that is not exact.
+
+1. Run it with `start=True` for a few minutes. Of 46 past small fixes 13 closed this way without reasoning; of 22 open functions none.
+2. Say what you expect: `settings={'likely': {'loop': 5, 'type': 3, 'order': 0}}`. Naming only the right kinds cut the versions to
+   about a third, wrong ones lost solutions. Take the hint from the difference in this function: the habits of the whole project did not help.
+3. Read the report. Where an instruction never appeared, the form is missing: add it to the generated text by hand. It is an ordinary
+   template. If nothing is missing, the differences are coupled or lie in an inlined helper.
+
+On a new compiler or project run `tools/probes/coverage.py` on the accepted functions. It lists constructions that matched code uses and
+the template cannot write, and with `--exe` those that never change the code.
 
 The edit search changes one thing at a time and merges improvements. It helps when the body is nearly exact and
 you cannot name the alternatives. It needs a flow-based check that every local is set before use, because

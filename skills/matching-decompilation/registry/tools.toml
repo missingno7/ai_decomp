@@ -546,6 +546,20 @@ control = "tools/probes/watcom.py refind: the template without the true text mus
 combine = "Flow validity from edit-search-rayman; computed home order from watcom-home-order"
 
 [[tools]]
+id = "auto-template"
+family = "search"
+status = "validated"
+what = "Shared module: writes the template from one C body. Types, scopes, new and removed locals, loop and branch forms, statement and operand order, all in one space, so coupled changes are tried together. The caller can say which kinds are likely"
+language = ["c"]
+arch = ["x86-32"]
+refs = ["matchkit/search/auto.py", "matchkit/search/csyntax.py", "tools/probes/coverage.py", "rayman_recon@3c09836:tools/autotpl.py"]
+tests = ["tests/test_search_auto.py"]
+evidence = "46 past fixes of Lame Duke, started from the older body with the fixed code as target, 150 s on one core each: 13 confirmed, 15 reach the bytes. rayman autotpl.py solves 7 of 43 there, types and declaration order alone 5 of 41. The forms were extended while looking at this set. The first version equals the body for all 3,581 functions of MDK, Rayman and Lame Duke that the parser reads. On 22 open functions 355 of 29,350 original instructions appear in no version, 2,925 are missing in the stored bodies"
+limits = "No open function closed unattended, 8 minutes each. Cannot write other casts, element pointers, a chain of ifs as a switch, or a change in an inlined helper. Refuses bodies with preprocessor lines. Not measured on VC5"
+control = "tools/probes/coverage.py: every first version must be the body it came from. A form that is not offered must not be in reach"
+combine = "Edit its text: it is an ordinary template. template-search runs it with start=True"
+
+[[tools]]
 id = "watcom-batch"
 family = "search"
 status = "validated"
@@ -557,7 +571,7 @@ compiler = ["watcom"]
 refs = ["matchkit/compile/watcom.py", "matchkit/x86/score.py"]
 tests = ["tests/test_watcom_compile.py", "tests/test_x86_score.py"]
 evidence = "Watcom 9.5, Lame Duke: 141 of 143 game functions batch as in place, 363 of 363 changed versions equal their own whole-file build. Reproduce: python tools/probes/watcom.py layout and variants"
-limits = "Whole units measured on 9.5 only; its tests also pass with 10.6 and 11.0. Refuses functions that share a return tail with a neighbour: 47 of 103 in an engine built with -or. Static data and assembler are not compared"
+limits = "Whole units measured on 9.5 only; its tests also pass with 10.6 and 11.0. Refuses functions that share a return tail with a neighbour: 47 of 103 in an engine built with -or, 68 of 622 accepted functions of all Lame Duke units. Static data and assembler are not compared"
 control = "A wrong global, constant, string or argument order scores above 0; a changed neighbour is refused"
 combine = "template-search drives it. Run tools/probes/watcom.py layout on a new unit first"
 
