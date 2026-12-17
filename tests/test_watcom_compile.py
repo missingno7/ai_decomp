@@ -232,6 +232,35 @@ class Compiled(unittest.TestCase):
         with self.assertRaises(ValueError):
             W.Compiler(EXE, '0'*64, (), 't.c').check()
 
+    def test_the_name_of_the_file(self):
+        source = SOURCE.replace('msg(s);', 'msg(__FILE__);')
+        target = W.compiled_target(self.cc, source, ['target'])
+        p = W.Functions(self.cc, source, ['target'], target)
+        right = self.body('target', source)
+        self.assertEqual((self.score(right, p), p.confirm(right)), (0, None))
+        for other in ('"u.c"', '"zv00000.c.c"'):
+            wrong = right.replace('__FILE__', other)
+            self.assertGreater(self.score(wrong, p), 0)
+            self.assertIsNotNone(p.confirm(wrong))
+
+    def test_a_few_copies_may_differ_but_not_most(self):
+        for every, right in ((5, True), (2, False), (1, False)):       # Watcom 11.0 compiles some copies differently
+            class Unsteady(W.Functions):
+                def copy(self, obj, i, name):
+                    c = super().copy(obj, i, name)
+                    return c if (i+1) % every else C.Code(c.data+b'\x40', c.refs, c.unknown)
+            with self.subTest(every):
+                if right:
+                    self.assertEqual(Unsteady(self.cc, SOURCE, ['target'], self.p.target).steady, .8)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'does not reproduce'):
+                        Unsteady(self.cc, SOURCE, ['target'], self.p.target)
+        self.assertEqual(self.p.steady, 1)
+
+    def test_a_function_renamed_by_a_macro_is_refused_with_a_reason(self):
+        with self.assertRaisesRegex(ValueError, 'no public'):
+            W.compiled_target(self.cc, '#define helper other\n'+SOURCE, ['helper'])
+
     def test_shared_tail_is_refused(self):
         """Watcom merges equal ends of neighbours. A copy in its own segment cannot have that, so no result would be valid."""
         tail = '\n    g1 = a;\n    g2 = b;\n    use(a + b);\n    use(a - b);\n    many(a, b, g1);\n}\n'

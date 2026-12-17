@@ -239,10 +239,13 @@ class Functions(Problem):
         self.allowed = set()
         for a, b, e in self.places.values():
             self.allowed |= unset(self.source[b:e], self.words)
-        self.most, self.layout = 120, 'beside'
+        self.most, self.layout, self.steady = 120, 'beside', 1.
         self.real = self._object(self.source)
         if self.real is None:
             raise ValueError('the source does not compile: '+self.log[-300:])
+        missing = [n for n in self.names if self.real.find(n) is None]
+        if missing:
+            raise ValueError(f'the compiled file has no public {missing}')
 
     def _object(self, text):
         data, self.log = self.compile(text)
@@ -253,17 +256,21 @@ class Functions(Problem):
         return ''.join(f'@@ {n}\n{self.source[b:e]}\n' for n, (_, b, e) in self.places.items())
 
     def calibrate(self):
-        """Choose the layout in which copies of the current functions equal the functions in place."""
-        reasons = []
+        """Choose the layout in which copies of the current functions equal the functions in place.
+
+        Watcom 11.0 compiles a few copies of some functions differently, depending on their place in memory: 8 of 60 for
+        one function of MDK, 1 to 3 of 60 for others. A wrong layout fails for every copy. So most copies have to agree."""
+        reasons, n = [], 10
         for self.layout in self.layouts:
-            got = self.batch([self.start()]*2)
-            if len(got) < 2:
+            got = self.batch([self.start()]*n)
+            if len(got) < n:
                 reasons.append(f'{self.layout}: copies do not compile')
                 continue
-            bad = [n for n in self.target for i in got if not self.agrees(got[i][n], n)]
-            if not bad:
+            good = {name: sum(self.agrees(got[i][name], name) for i in got) for name in self.target}
+            self.steady = min(good.values())/n                         # below 1: a search loses that share of its versions
+            if self.steady >= .7:
                 return
-            reasons.append(f'{self.layout}: {sorted(set(bad))} differ from the normal build')
+            reasons.append(f'{self.layout}: {sorted(x for x in good if good[x] < .7*n)} differ from the normal build')
         raise ValueError('batching does not reproduce this function. '+'; '.join(reasons))
 
     def agrees(self, copy, name):
@@ -323,6 +330,8 @@ class Functions(Problem):
             m = COPY.fullmatch(n)
             return self.symbol(self.names[int(m[2])]) if m else n
         code = self.code(obj, f'zv{i:05d}_{self.names.index(name)}', back)
+        own, real = f'zv{i:05d}.c'.encode(), self.compile.name.encode()   # __FILE__ in a copy
+        code = Code(code.data, tuple((k, (v[0], v[1].replace(own, real)) if v[0] == 'constant' else v) for k, v in code.refs), code.unknown)
         want = self.target.get(name)
         if not want:
             return code
@@ -426,6 +435,8 @@ def compiled_target(compiler, source, names):
         real = p.real.code(n)
         p.target = {n: real}
         p.calibrate()
-        size = min(len(real.data), len(p.batch([p.start()])[0][n].data))
+        like = [c[n] for c in p.batch([p.start()]*10).values() if p.agrees(c[n], n)]
+        size = min(len(real.data), len(like[0].data))
+        size -= filler_after(real.data[:size])                         # Watcom 11.0 also aligns the end of a segment
         out[n] = Code(real.data[:size], tuple(x for x in real.refs if x[0] < size), tuple(x for x in real.unknown if x < size))
     return out
