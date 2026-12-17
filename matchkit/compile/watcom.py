@@ -264,7 +264,8 @@ class Functions(Problem):
         for self.layout in self.layouts:
             got = self.batch([self.start()]*n)
             if len(got) < n:
-                reasons.append(f'{self.layout}: copies do not compile')
+                error = re.search(r'\(\d+\): (Error! .*)', self.log)
+                reasons.append(f'{self.layout}: copies do not compile. {error[1].strip() if error else self.log[-200:]}')
                 continue
             good = {name: sum(self.agrees(got[i][name], name) for i in got) for name in self.target}
             self.steady = min(good.values())/n                         # below 1: a search loses that share of its versions
@@ -284,7 +285,9 @@ class Functions(Problem):
     def unit(self, versions):
         """The source file with a copy of every version. versions: [(number, {function: text})]"""
         out, at = [], 0
-        for name, (a, b, e) in sorted(self.places.items(), key=lambda x: x[1]):
+        order = sorted(self.places.items(), key=lambda x: x[1])
+        for place, (name, (a, b, e)) in enumerate(order):
+            later = {n: re.sub(r'\bstatic\b|\s+', ' ', self.source[x:y]).strip() for n, (x, y, _) in order[place+1:]}   # a header names the real one only
             out.append(self.source[at:a])
             line = self.source.count('\n', 0, a)+1
             head = re.sub(r'\b(?:static|__inline|inline)\b', '', self.source[a:b])
@@ -294,6 +297,8 @@ class Functions(Problem):
                 if cut < 0:
                     raise ValueError('a version without {')
                 text = (text[:cut] if text[:cut].strip() else head)+text[cut:]
+                text = ''.join(f'{h}; ' for n, h in later.items()
+                               if h.endswith(')') and re.search(rf'(?<![\w.]){n}\s*\(', text))+text
                 for k, n in enumerate(self.names):
                     text = re.sub(rf'(?<![\w.]){n}\b(?!->)(?=\s*\()', f'zv{i:05d}_{k}', text)
                 out.append(f'\n#pragma code_seg("zv{i:05d}_{self.names.index(name)}_TEXT", "CODE")\n'

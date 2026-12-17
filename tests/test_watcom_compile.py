@@ -220,6 +220,24 @@ class Compiled(unittest.TestCase):
             p = W.Functions(self.cc, SOURCE, ['target'], target, places=places)
             self.assertEqual((self.score(self.right, p) == 0, p.confirm(self.right) is None), (right, right))
 
+    def test_a_helper_behind_its_caller(self):
+        source = '''extern long late(long a, short b); extern int use(int);
+int early(int a)
+{
+    return late(a, a) + use(a);
+}
+long late(long a,
+          short b)
+{
+    return a * b;
+}
+'''
+        target = W.compiled_target(self.cc, source, ['early', 'late'])
+        p = W.Functions(self.cc, source, ['early', 'late'], target)
+        self.assertEqual(p.evaluate([p.start()])[p.start()].score, 0)
+        with self.assertRaisesRegex(ValueError, 'E[0-9]+'):            # the reason comes from the compiler
+            W.Functions(self.cc, source.replace('long a,\n          short b)', 'a, b)\nlong a;\nshort b;'), ['early', 'late'], target)
+
     def test_what_may_follow_in_place(self):
         ends = W.Functions.ends
         for rest, refs, right in ((b'', (), True), (b'\x8b\xc0', (), True), (b'\x8d\x80'+bytes(4), (), True),
