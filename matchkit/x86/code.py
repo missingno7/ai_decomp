@@ -69,6 +69,20 @@ def trim(data, size):
     return data[:size] if size < len(data) <= size+15 and is_filler(data[size:]) else data
 
 
+def leaving(data):
+    """[(offset of the distance, its size, where it goes)] of the jumps that leave this code. Watcom lets a function end with the last
+    instructions of a neighbour that ends alike, and no relocation says so."""
+    out, at = [], 0
+    for i in decode(bytes(data)):
+        at += i.size
+        if i.name[0] == 'j' and not i.operands:
+            size = 1 if i.size == 2 else 4
+            to = at+int.from_bytes(data[at-size:at], 'little', signed=True)
+            if not 0 <= to < len(data):
+                out.append((at-size, size, to))
+    return out
+
+
 def filler_after(data):
     """Bytes of filler behind the last return or jump."""
     at = end = 0
@@ -85,7 +99,7 @@ def original(start, size, code, fixups, read):
     code: the bytes of the function. fixups: {address of a relocated 32-bit field: the address it refers to} for the image.
     read(address, count): bytes of the image, or b'' where nothing is stored. Calls and jumps that leave the function
     are references even where the image has no relocation for them."""
-    data, refs = bytearray(code[:size]), {}
+    data, refs, short = bytearray(code[:size]), {}, {}
     if len(data) != size:
         raise ValueError('the image is shorter than the function')
     at = 0
@@ -95,6 +109,8 @@ def original(start, size, code, fixups, read):
             to = start+end+int.from_bytes(data[end-4:end], 'little', signed=True)
             if i.name == 'call' or not start <= to < start+size:
                 refs[end-4] = ('at', to)
+        elif i.size == 2 and i.name[0] == 'j' and not i.operands and not 0 <= end+int.from_bytes(data[end-1:end], 'little', signed=True) < size:
+            short[end-1] = ('at', start+end+int.from_bytes(data[end-1:end], 'little', signed=True))
         at = end
     for k in range(size):
         to = fixups.get(start+k)
@@ -114,4 +130,6 @@ def original(start, size, code, fixups, read):
             refs[k] = ('any', (('at', to), ('constant', value))) if value else ('at', to)
     for k in refs:
         data[k:k+4] = bytes(4)
-    return Code(bytes(data), tuple(sorted(refs.items())))
+    for k in short:
+        data[k] = 0
+    return Code(bytes(data), tuple(sorted({**refs, **short}.items())))

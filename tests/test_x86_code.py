@@ -57,5 +57,17 @@ class Original(unittest.TestCase):
             C.original(0x500, 3, b'\xa1\0\0', {0x501: 0x1000}, self.read)
 
 
+@unittest.skipUnless(C, 'needs capstone')
+class Leaving(unittest.TestCase):
+    def test_jumps_that_leave(self):
+        self.assertEqual(C.leaving(bytes.fromhex('7402 90 90 c3')), [])
+        self.assertEqual(C.leaving(bytes.fromhex('7410 c3')), [(1, 1, 18)])
+        self.assertEqual(C.leaving(bytes.fromhex('90 e9f0ffffff')), [(2, 4, -10)])
+
+    def test_they_are_references_in_the_original(self):
+        code = C.original(0x100, 3, bytes.fromhex('eb10 c3'), {}, lambda at, n: b'')
+        self.assertEqual((code.data, code.refs), (bytes.fromhex('eb00c3'), ((1, ('at', 0x112)),)))
+
+
 if __name__ == '__main__':
     unittest.main()

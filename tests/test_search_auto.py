@@ -173,7 +173,7 @@ class Hints(unittest.TestCase):
 
     def test_a_right_hint_needs_fewer_versions_than_a_wrong_one(self):
         def versions(likely):
-            return sum(driver.run(Near, (), self.TEXT, jobs=1, seed=s, first=True, start=True, settings={'likely': likely}).versions for s in range(1, 5))
+            return sum(driver.run(Near, (), self.TEXT, jobs=1, seed=s, first=True, start=True, settings={'likely': likely, 'sweep': False}).versions for s in range(1, 5))
         none, right, wrong = versions(None), versions({'loop': 8}), versions({'order': 8})
         self.assertLess(right, none)
         self.assertLess(none, wrong)

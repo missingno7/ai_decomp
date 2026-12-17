@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT/'matchkit'
 ALLOWED = {'problem': set(), 'unset': set(), 'integrity': set(), 'search': {'problem', 'search'}, 'x86': {'x86'}, 'formats': {'formats'},
-           'compile': {'problem', 'unset', 'x86', 'formats', 'compile'}}
+           'compile': {'problem', 'unset', 'x86', 'formats', 'compile'}, 'solve': {'search', 'compile', 'x86'}}
 OUTSIDE = {'capstone'}
 
 
@@ -28,7 +28,7 @@ def imports(path):
 
 class Rules(unittest.TestCase):
     def test_imports(self):
-        files = [p for p in KIT.rglob('*.py') if p.read_text('utf-8').strip() and p.parent != KIT or p.name in ('problem.py', 'unset.py', 'integrity.py')]
+        files = [p for p in KIT.rglob('*.py') if p.read_text('utf-8').strip() and p.parent != KIT or p.name in ('problem.py', 'unset.py', 'integrity.py', 'solve.py')]
         self.assertGreater(len(files), 6)
         for p in files:
             part = p.relative_to(KIT).parts[0].removesuffix('.py')

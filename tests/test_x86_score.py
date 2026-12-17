@@ -36,6 +36,21 @@ class Ebp(unittest.TestCase):
     def test_one_exchanged_register_is_one_cause(self):
         self.assertEqual(self.grade('8b48108b48148b48188b481cc3', '8b58108b58148b58188b581cc3')[0], 2.75)
 
+    def test_another_width_of_the_same_register_costs(self):
+        self.assertEqual(self.grade('83f80c c3', '6683f80c c3'), (1, 0))      # cmp eax, 12 and cmp ax, 12
+
+    def test_differences_point_at_the_instruction(self):
+        self.assertEqual(X.differences(h(MOVES), h(MOVES)), {})
+        got = X.differences(h('8945f0 83c005 c3'), h('8945f0 83c006 c3'))
+        self.assertEqual(max(got, key=got.get), 3)
+        self.assertEqual(set(X.differences(h('8945f0 90 c3'), h('8945f0 c3'))), {0, 3})    # missing: both sides of the gap
+
+    def test_signature(self):
+        for a, b, words in (('83c005 c3', '83c006 c3', {'immediate', 'as long', 'small', '-add', '+add', 'moved'}), ('90 c3', 'c3', {'-nop', 'shorter', 'small'}),
+                            ('7c02 c3', '7e02 c3', {'jl>jle', '-jl', '+jle', 'as long', 'small'}), ('8b4810 c3', '8b5810 c3', {'register', 'allocation', 'as long', 'small'})):
+            with self.subTest(a):
+                self.assertEqual(X.signature(h(a), h(b)), words)
+
     def test_pointer_offset_is_no_home(self):
         cost, names = self.grade('8846fdc3', '8846fec3')
         self.assertEqual(names, 0)

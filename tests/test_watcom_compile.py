@@ -173,6 +173,22 @@ class Compiled(unittest.TestCase):
         self.assertEqual((len(p.batch(texts)), len(runs)), (39, 2))
         self.assertEqual(p.most, 120)
 
+    def test_errors_with_the_name_of_the_wrong_file_cost_few_runs(self):
+        """Watcom names the main file for E1071. Halving the batch took 2 log n runs for every bad version"""
+        source = SOURCE.replace('int neighbour', 'extern int f(int, int);\nint neighbour', 1) if 'int neighbour' in SOURCE else SOURCE
+        p, runs, real = self.problem('target', source=source), [], W.Functions._object
+        texts = [self.right.replace('10', str(n)) for n in range(20, 60)]
+        for k in (3, 17, 31):
+            texts[k] = texts[k].replace('sum = 0;', 'sum = 0; undeclared(1); { extern void undeclared(char *, int); undeclared("", 1); }')
+
+        def count(self_, text):
+            runs.append(1)
+            return real(self_, text)
+        with mock.patch.object(W.Functions, '_object', count):
+            got = p.batch(texts)
+        self.assertEqual(sorted(set(range(40))-set(got)), [3, 17, 31])
+        self.assertLessEqual(len(runs), 5)
+
     def test_a_version_that_hangs_the_compiler_counts_as_not_compiled(self):
         """Only that version is lost, and the limit follows the usual time"""
         p, limits, real = self.problem('target'), [], W.Compiler.__call__
@@ -299,20 +315,23 @@ long late(long a,
         with self.assertRaisesRegex(ValueError, 'no public'):
             W.compiled_target(self.cc, '#define helper other\n'+SOURCE, ['helper'])
 
-    def test_shared_tail_is_refused(self):
-        """Watcom merges equal ends of neighbours. A copy in its own segment cannot have that, so no result would be valid."""
+    def test_shared_tail(self):
+        """Watcom merges equal ends of neighbours. The copy gets the neighbour into its segment, and a jump to another place is wrong."""
         tail = '\n    g1 = a;\n    g2 = b;\n    use(a + b);\n    use(a - b);\n    many(a, b, g1);\n}\n'
         head = 'extern int g1, g2, use(int), many(int, int, int);\n'
         source = head+'void one(int a, int b)\n{\n    use(1);'+tail+'void two(int a, int b)\n{\n    use(2);\n    use(3);'+tail
         cc = W.Compiler(EXE, self.cc.sha256, ('-4r', '-s'), 't.c')
-        refused = []
-        for n in ('one', 'two'):
-            try:
-                W.compiled_target(cc, source, [n])
-            except ValueError as error:
-                refused.append(str(error))
-        self.assertEqual(len(refused), 1, refused)
-        self.assertIn('does not reproduce', refused[0])
+        want = {n: W.compiled_target(cc, source, [n])[n] for n in ('one', 'two')}
+        outside = {n: [v for _, v in c.refs if v[0] == 'symbol' and v[1] == 'one_' and v[2]] for n, c in want.items()}
+        self.assertEqual((len(outside['one']), len(outside['two'])), (0, 1), want)
+        p = W.Functions(cc, source, ['two'], {'two': want['two']})
+        right = self.body('two', source)
+        self.assertEqual((self.score(right, p), p.confirm(right)), (0, None))
+        for wrong in (right.replace('use(2)', 'use(5)'), right.replace('a - b', 'a * b'), right.replace('g1 = a;', 'g1 = b;')):
+            self.assertGreater(self.score(wrong, p), 0)
+            self.assertIsNotNone(p.confirm(wrong))
+        moved = C.Code(want['two'].data, tuple((k, (v[0], v[1], v[2]+1) if v == outside['two'][0] else v) for k, v in want['two'].refs))
+        self.assertGreater(self.score(right, W.Functions(cc, source, ['two'], {'two': moved})), 0)
 
     def test_filler_in_the_target_is_refused(self):
         code = self.p.target['target']

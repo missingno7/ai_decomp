@@ -334,8 +334,8 @@ class Functions(Compared):
         n = len(texts)+1
         return [''.join(pieces[k*n]+pieces[k*n+1+i] for k in range(len(self.names)))+pieces[-1] for i in range(len(texts))]
 
-    def batch(self, texts):
-        """{index: {name: Code}} of the versions that compile and read no new local before it is set."""
+    def batch(self, texts, wanted=None):
+        """{index: {name: Code}} of the versions that compile and read no new local before it is set. Always all functions."""
         out, self.log = {}, ''
         if not texts:
             return out

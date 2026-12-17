@@ -23,14 +23,16 @@ import shutil
 import subprocess
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from ..formats import omf
 from ..unset import unset
-from ..x86.code import Code, filler_after, is_filler, literal, same_reference, trim
+from ..x86.code import Code, filler_after, is_filler, literal, leaving, same_reference, trim, wrong_references
+from . import inline
 from .compared import Compared
-from .source import blank, functions, sections
+from ..x86.score import differences
+from .source import SECTION, blank, functions, sections
 
 COPY = re.compile(r'_?zv(\d{5})_(\d+)_?')
 
@@ -89,6 +91,7 @@ class Object:
         for name, seg, off, _ in self.mod.publics:
             self.public.setdefault((seg, off), name)
         self.where = {name: (seg, off) for name, seg, off, _ in self.mod.publics}
+        self.code_segments = {i for i, s in enumerate(self.mod.segments) if s and s.cls == 'CODE'}
         self.fixups = {}
         for f in self.mod.fixups:
             self.fixups.setdefault(f.seg, {})[f.off] = f
@@ -123,6 +126,13 @@ class Object:
                 ref = self.name(f, si, start, end, rename)
                 data[off-start:off-start+4] = bytes(4)
                 (refs if ref is not None else unknown).append((off-start, ref))
+        fields = {off for off, _ in refs} | {off for off, _ in unknown}
+        for at, size, to in leaving(data) if si in self.code_segments else ():
+            near = max((o for s, o in self.public if s == si and o <= start+to), default=None)
+            if near is not None and at not in fields:                  # into the end of a neighbour
+                data[at:at+size] = bytes(size)
+                refs.append((at, ('symbol', rename(self.public[si, near]), start+to-near)))
+        refs.sort()
         return Code(bytes(data), tuple(refs), tuple(o for o, _ in unknown))
 
     def name(self, f, si, start, end, rename):
@@ -163,11 +173,12 @@ class Functions(Compared):
     known: names of locals that may be read unset, because the original does it.
     places: {name in the C source: address} when the target comes from an image, see x86.code.original.
     free: functions of the file that may change, because they do not match yet. Every other one is protected.
+    hold: functions of the target that every version has to keep exact, such as an accepted helper.
     """
     layouts = ('beside', 'instead')
     ERROR = r'\(\d+\): (Error! .*)'
 
-    def __init__(self, compiler, source, names, target, frame='ebp', fit='grade', known=(), free=(), places=None):
+    def __init__(self, compiler, source, names, target, frame='ebp', fit='grade', known=(), free=(), places=None, hold=()):
         compiler.check()
         for n, code in target.items():
             if filler_after(code.data):
@@ -177,7 +188,11 @@ class Functions(Compared):
         self.prepare(compiler, source.replace('\r\n', '\n'), names, places)
         self.target, self.frame, self.fit = target, frame, fit
         self.allowed |= set(known)
-        self.free = set(free)
+        self.free, self.hold = set(free), tuple(hold)
+        if set(hold)-set(target):
+            raise ValueError('hold must name functions of the target')
+        if len(self.names) > 1:
+            self.expansions()
         if self.free-set(functions(self.source)):
             raise ValueError(f'no definition of {sorted(self.free-set(functions(self.source)))}')
         self.calibrate()
@@ -201,6 +216,20 @@ class Functions(Compared):
         missing = [n for n in self.names if self.real.find(n) is None]
         if missing:
             raise ValueError(f'the compiled file has no public {missing}')
+        self.company = {n: self.neighbours(n, found) for n in self.names}
+        self.every = [*self.names, *sorted({m for c in self.company.values() for m in c}-set(self.names))]
+
+    def neighbours(self, name, found):
+        """The functions whose ends this one jumps into now. Each copy gets copies of them in front of it in its segment,
+        so they are shared there too. An end that is shared with a later function is not reproduced: such a function stays refused."""
+        seg, start = self.real.find(name)
+        seg_data = self.real.mod.segments[seg].data
+        end = min((o for s, o in self.real.public if s == seg and o > start), default=len(seg_data))
+        where = {spot: n for n in found if (spot := self.real.find(n)) and spot[0] == seg and spot[1] < start}
+        self.bodies, first = found, start
+        for _, _, to in leaving(bytes(seg_data[start:end])):
+            first = min(first, max((at for _, at in where if at <= start+to), default=start))
+        return sorted((n for (_, at), n in where.items() if at >= first), key=found.get)    # and what lies between, for the same distances
 
     def _object(self, text):
         """Some versions make a compiler hang. They count as not compiled after a multiple of the usual time."""
@@ -214,6 +243,14 @@ class Functions(Compared):
             return None
         self.usual = max(usual, time.time()-t0)
         return Object(data) if data else None
+
+    def expansions(self):
+        """Which of the functions the compiler expands in which others now."""
+        obj = self._object(inline.probed(self.source))
+        if obj:
+            called = {n: [v[1] for _, v in obj.code(n).refs if v[0] == 'symbol'] for n in self.names if obj.find(n)}
+            self.inside = inline.expanded(called)
+            self.calls = {n: {m for m in self.names if re.search(rf'(?<![\w.>]){m}\s*\(', blank(self.source[b:e]))} for n, (_, b, e) in self.places.items()}
 
     def start(self):
         """The version that the source file holds now."""
@@ -245,8 +282,10 @@ class Functions(Compared):
         return data == real.data[:len(data)] and all(dict(copy.refs).get(k) == v for k, v in real.refs if k < len(data))
 
     # ------------------------------------------------------------ batches
-    def unit(self, versions):
-        """The source file with a copy of every version. versions: [(number, {function: text})]"""
+    def unit(self, versions, rows=None):
+        """The source file with a copy of every version. versions: [(number, {function: text})]
+
+        rows: gets (first line, number) of each copy, and every copy has line numbers of its own."""
         out, at = [], 0
         order = sorted(self.places.items(), key=lambda x: x[1])
         for place, (name, (a, b, e)) in enumerate(order):
@@ -255,24 +294,36 @@ class Functions(Compared):
             line = self.source.count('\n', 0, a)+1
             head = re.sub(r'\b(?:static|__inline|inline)\b', '', self.source[a:b])
             for i, parts in versions:
+                if name not in parts:                                  # not asked for, and nothing that is depends on it
+                    continue
                 text = parts[name].strip('\n')
                 cut = blank(text).find('{')
                 if cut < 0:
                     raise ValueError('a version without {')
                 text = (text[:cut] if text[:cut].strip() else head)+text[cut:]
                 text = ''.join(f'{h}; ' for n, h in later.items()
-                               if h.endswith(')') and re.search(rf'(?<![\w.]){n}\s*\(', text))+text
+                               if n in parts and h.endswith(')') and re.search(rf'(?<![\w.]){n}\s*\(', text))+text
                 for k, n in enumerate(self.names):
-                    text = re.sub(rf'(?<![\w.]){n}\b(?!->)(?=\s*\()', f'zv{i:05d}_{k}', text)
+                    text = text if n not in parts else re.sub(rf'(?<![\w.]){n}\b(?!->)(?=\s*\()', f'zv{i:05d}_{k}', text)
+                around = ''
+                for n in self.company[name]:
+                    x, y, z = self.bodies[n]
+                    own = re.sub(r'\b(?:static|__inline|inline)\b', '', self.source[x:y])+(parts[n][blank(parts[n]).find('{'):] if n in parts else self.source[y:z])
+                    around += re.sub(rf'(?<![\w.]){n}\b(?!->)(?=\s*\()', f'zv{i:05d}_{1000+1000*self.names.index(name)+self.every.index(n)}', own)+'\n'
+                text = around+text
+                if rows is not None:
+                    rows.append((rows[-1][0]+rows[-1][2] if rows else 1, i, text.count('\n')+3))
                 out.append(f'\n#pragma code_seg("zv{i:05d}_{self.names.index(name)}_TEXT", "CODE")\n'
-                           f'#line {line} "zv{i:05d}.c"\n{text}\n')
-            out.append(f'\n#pragma code_seg("_TEXT", "CODE")\n#line {line} "{self.compile.name}"\n')
+                           f'#line {rows[-1][0] if rows else line} "zv{i:05d}.c"\n{text}\n')
+            out.append(f'\n#pragma code_seg("_TEXT", "CODE")\n#line {line if rows is None else 60000} "{self.compile.name}"\n')
             at = a if self.layout == 'beside' else e
         return ''.join(out)+self.source[at:]
 
-    def batch(self, texts):
-        """{index: {function: Code}} of the versions that compile."""
+    def batch(self, texts, wanted=None):
+        """{index: {function: Code}} of the versions that compile. wanted: {index: the functions that are asked for}, else all."""
         out, todo = {}, [(i, sections(t, self.names)) for i, t in enumerate(texts)]
+        if wanted:
+            todo = [(i, {n: parts[n] for n in {m for w in wanted[i] for m in self.needs(w, parts)}}) for i, parts in todo]
         while todo:
             part, todo = todo[:self.most], todo[self.most:]
             out.update(self._part(part))
@@ -281,10 +332,12 @@ class Functions(Compared):
     def _part(self, part):
         obj = self._object(self.unit(part)) if part else None
         if obj:
-            return {i: {n: self.copy(obj, i, n) for n in self.names} for i, _ in part}
+            return {i: {n: self.copy(obj, i, n) for n in parts} for i, parts in part}
         if len(part) < 2:
             return {}
         bad = {int(x) for x in re.findall(r'zv(\d{5})\.c\(\d+\): Error! E(?!1145|1118)', self.log)} & {i for i, _ in part}
+        if not bad and re.search(r'\(\d+\): Error! E(?!1145|1118)', self.log):
+            bad = self.culprits(part)
         if bad:                                                        # the compiler stops after 20 errors
             return self._part([(i, p) for i, p in part if i not in bad])
         half = len(part)//2                                            # too much for the compiler, or a version that it cannot survive
@@ -293,10 +346,19 @@ class Functions(Compared):
             self.most = min(self.most, len(part)-half)
         return out
 
+    def culprits(self, part):
+        """For an error whose line the compiler gives with the name of the wrong file: once more, with lines that only one version has."""
+        rows = []
+        text = self.unit(part, rows)
+        if rows[-1][0] > 59000 or self._object(text):
+            return set()
+        lines = {int(n) for n in re.findall(r'\((\d+)\): Error! E(?!1145|1118)', self.log)}
+        return {i for first, i, size in rows for n in lines if first <= n < first+size}
+
     def copy(self, obj, i, name):
         def back(n):
             m = COPY.fullmatch(n)
-            return self.symbol(self.names[int(m[2])]) if m else n
+            return self.symbol(self.every[int(m[2]) % 1000]) if m else n
         code = self.code(obj, f'zv{i:05d}_{self.names.index(name)}', back)
         own, real = f'zv{i:05d}.c'.encode(), self.compile.name.encode()   # __FILE__ in a copy
         code = Code(code.data, tuple((k, (v[0], v[1].replace(own, real)) if v[0] == 'constant' else v) for k, v in code.refs), code.unknown)
@@ -305,6 +367,38 @@ class Functions(Compared):
             return code
         data = trim(code.data, len(want.data))
         return Code(data, tuple(r for r in code.refs if r[0] < len(data)), tuple(o for o in code.unknown if o < len(data)))
+
+    def blame(self, text):
+        """From the line numbers that -d1 adds. They change the code of 1 of 3,830 functions (Watcom 9.5, 10.6, 11.0).
+
+        The version stands in place, because 10.6 and 11.0 write no line numbers for copies in segments of their own."""
+        first, compiler, at, out = 30000, self.compile, 1, {}          # no line of the rest of the file is that high
+        for piece in re.split(r'(?m)^(?=@@ )', text):                  # number the lines as they stand in the version
+            m = SECTION.match(piece)
+            name, body = (m[1] if m else self.names[0]), piece[m.end() if m else 0:]
+            if body.strip():
+                cut = blank(body).find('{')
+                brace = at+(1 if m else 0)+body[:cut].count('\n')
+                head = body[:cut] if body[:cut].strip() else self.source[slice(*self.places[name][:2])]
+                out[name] = f'{head}\n#line {first+brace}\n{body[cut:].rstrip()}\n#line 1\n'
+            at += piece.count('\n')
+        parts, out = out, {}
+        try:
+            self.compile = replace(compiler, flags=(*compiler.flags, '-d1'))
+            obj = self._object(self.full(''.join(f'@@ {n}\n{t}' for n, t in parts.items())))
+        finally:
+            self.compile = compiler
+        for name, want in self.target.items() if obj else ():
+            got = self.code(obj, name)
+            if got.data[:len(want.data)] == want.data and not wrong_references(want, got):    # filler or a table may follow
+                continue
+            seg, start = obj.find(name)
+            rows = sorted((off-start, line-first) for s, off, line in obj.mod.lines if s == seg and off >= start)
+            for off, weight in differences(want.data, got.data, self.frame).items():
+                line = next((n for o, n in reversed(rows) if o <= off), 0)
+                if line > 0:
+                    out[line-1] = out.get(line-1, 0)+weight
+        return self.through(text, out)
 
     def code(self, obj, name, rename=lambda n: n):
         """Code of one function. Symbols with a known address are named by it."""

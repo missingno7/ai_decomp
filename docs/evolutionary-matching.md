@@ -20,7 +20,13 @@ much less than the quality of the template, the speed of a compile and the hones
 | A 4x4 grid beats one hill-climbing cell | 25 against 21 solved, one seed | Weak |
 | Graded scores beat counting instructions | 27 cases, fails the same correction | Weak |
 | A grid beats a pool for single edits | 10 against 12 of 60, results not committed | No difference seen |
-| A wider genome beats a better engine | 46 past Lame Duke fixes, equal time: types and order 5, Rayman's automatic template 7, ours 13. A population that keeps a missing instruction: 8 | Good, one project, and the forms were extended on this set |
+| Trying every single edit first is faster than a population | 280 past Rayman fixes nobody had looked at, 60 s on one core each: median 60 versions against 240 where both solve. All that the sweep solves it solves within 20 s | Good |
+| It also solves more of them | 55 against 51 there, 11 only by the sweep and 7 only by the population. Both in turn (`driver.relay`) against the population alone on 129 others: 23 and 23 | Not shown. The turns are kept because they solve different functions |
+| A wider genome solves more | Forms read from past Rayman fixes: 19 to 29 of 140 on the half where they were read. On the unseen half only the 55 against 51 above | Small outside the set it was made from |
+| A wrong helper is found from its callers | 7 past Lame Duke fixes where helper and caller changed together: the caller alone 0, one flat genome 2, helpers first and compared function by function 3. 44 spoiled helpers: 11 and 19 to 23 | Good for spoiled ones, few real ones |
+| The difference in the code tells which kind of edit repairs it | 3,665 spoiled texts of 967 accepted functions in three projects and compilers. Files held out: the repairing edit at place 2 (median) instead of 17.5. Learned on Watcom 9.5, tested on 10.6: 2.5 instead of 19 | Good |
+| So the order it gives solves more | 30 against 31 of 140 past fixes; 21 and 23 against 19 and 19 of 44 large spoiled cases | Not shown. It only orders the edits |
+| Writing the template again from the best text helps | 17 against 18 of 80 | No |
 | The score leads to the answer | 38 of these fixes taken apart: following single edits reaches 20, but 34 have a path that never gets worse in steps of two | Good. Coupled edits belong into one space |
 | A hint about the kind of construction helps | 11 fixes, 3 seeds: median 180 versions with only the right kinds, 540 without, 600 with wrong ones. 31, 27 and 22 of 33 runs solved. Hints from the habits of the whole project: no clear gain | Optimistic: the hints came from the known answers |
 | Fitness from inside the compiler beats emitted code | Lame Duke: 15/15/15/12/14 solved | Refuted there |
@@ -83,18 +89,38 @@ template made from that text contains the original. 2,792 functions of MDK, Raym
 | A cast | 15 % | 0 | 0 | 17 % |
 | `!x`, `x << 3`, `a && b`, early return, `continue` | up to 24 % | 0 | left out | 0 to 1 % |
 
-Rayman's generator does more than this table shows; only the constructions listed were tested. Open functions then lack 355 of 29,350
-instructions in every version, against 2,925 in the stored body alone. That an instruction appears somewhere does not prove that the right
-form is there, and none of the 22 closed. But the list of missing forms is now short, and these come first:
+Rayman's generator does more than this table shows; only the constructions listed were tested.
 
-| # | Next | Why | Done when |
-|---|---|---|---|
-| 1 | Templates for inlined helpers together with all their callers | In Lame Duke most differing instructions of displayrooms, dobonus, prelevel, operatesectors and processinput lie in inlined helpers. Three of four hard fixes needed it | A past fix in a helper is found from the caller |
-| 2 | Regions: learn which instructions a choice touches and put the best version of each region together | Large functions have up to 48 separate differences, 100 to 480 choices and only 2,000 to 4,000 versions in 8 minutes. One good region is lost when another gets worse | More past fixes above 150 choices, same time |
-| 3 | Shared return tails | 68 of 622 accepted functions of Lame Duke cannot be batched | `probes/watcom.py layout` accepts them |
-| 4 | One check for hopeless cases before a search: unset reads, instructions no accepted function has, unknown globals in the draft | MDK: six functions were inline assembly and at least five stored drafts were wrong programs | The four known MDK cases are flagged, accepted functions are not |
-| 5 | The stall report names the missing form, and a model answers with hints or lines for the template | Reasoning is worth most where an instruction never appeared | Roadmap step 3 set, with and without |
-| 6 | `coverage.py` and the same test for VC5 and Blood II | What changes the code differs by compiler | A table like this one |
+**What limits it now.** Of 551 past fixes of Rayman, started from the older body, about one in five closes in a minute with every engine we tried.
+For the others each changed place was put back into the known answer alone: 71 % have a place that no edit can repair, 17 % only places that
+need each other, 11 % call or mention something else. Read by hand on the tuning half, most places out of reach are another program: a
+missing store, `> 2` for `> 3`, swapped arguments, a wrong index. The rest are missing forms. On the open functions of
+Rayman and Lame Duke, 61 tried for 6 to 8 minutes each, none closed, and 35 of Rayman's 40 came nearer.
+
+**So the routine is short, and every step has an end:**
+
+1. `solve.check`, a second. Where it names a call, field, global or constant that only one side has, read the original first. Past fixes: 5 of 138
+   such closed by search, 112 of 413 of the others. Silence proves nothing.
+2. `solve.solve`, once, a few minutes. It asks the compiler which helpers it expands, searches the function alone, then with its helpers and
+   their accepted callers, each time first every single edit, then a population.
+3. One round of reasoning on the report: the line that differs, the instruction that never appeared, the other program.
+4. Step 2 again. Then take it to the gate, or put the function away with its report.
+
+**Do not tune the engine further.** A change needs `tools/probes/history.py`: look at the `tune` half, measure once on `test`. Our forms gained ten on
+the half they were read from and four on the other.
+
+| # | Next, when a campaign gives a reason | Why |
+|---|---|---|
+| 1 | Add the form of each fix that the search missed, or note that the draft was wrong | The only change that raised the number of solutions |
+| 2 | Stack places: Rayman's `slotorder.py` behind the report | 13 of its 40 open functions have every instruction and differ in places or registers only |
+| 3 | Types of parameters and prototypes | Outside the body, so no template reaches them. Closed two Rayman functions by hand |
+| 4 | Return tails shared with a later function | 49 of 622 accepted functions of Lame Duke and 56 of 1,539 of Rayman cannot be batched |
+| 5 | Regions of large functions, drafts that read unset locals on one path | Not built |
+
+**Visual C++ 5.0** needs fewer forms. In 140 accepted functions of Blood II the side of a branch changed the code 26 of 26 times, a bound 15 of 16, the
+type of a local 14 of 16, the order of two assignments 39 of 56 and of a comparison 37 of 82. The form of a loop (46 tries), a named value,
+`a = b = 0` and `?:` never did, in few tries each. Of 129 spoiled functions the sweep repaired 106 with a median of 30 versions, the population 103 with 60.
+There `settings={'likely': {'loop': 0, 'value': 0, 'both': 0}}` is worth a try. Line numbers, helpers and the learned order are Watcom only.
 
 ## Which search for which state
 
@@ -102,7 +128,7 @@ form is there, and none of the 22 closed. But the list of missing forms is now s
 |---|---|---|
 | Wrong program | None. Fix the logic | A search gains bytes with wrong programs |
 | Structure understood, several natural spellings | Template on a 4x4 torus, then four times larger if it stalls | The space is small and coupled |
-| Correct body, no idea what is left | `auto.py`, then the edit search with undo edits and merging | Nobody has to name the alternatives |
+| Correct body, no idea what is left | `solve.py`, then the edit search with undo edits and merging | Nobody has to name the alternatives |
 | Only stack homes differ, Watcom | Compute the order | Exact, seconds |
 | Several partial candidates of a C++ unit | Hunk combination, then a template from the hunks | Keeps what each one solved |
 | Residue moves with filler declarations | None in the body. Recover headers and order | The cause is outside |

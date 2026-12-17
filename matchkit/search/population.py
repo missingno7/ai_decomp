@@ -10,10 +10,14 @@ From mdk_recon@f365f89:tools/forms.py, same behaviour for the same random number
 """
 import random
 
-DEFAULT = dict(grid='4x4', hood='cross', tries=1, cross=.6, order='one', choices=1., moves=1.5, fresh=0., likely=None)
+DEFAULT = dict(grid='4x4', hood='cross', tries=1, cross=.6, order='one', choices=1., moves=1.5, fresh=0., likely=None,
+               joint=True, helper=.35, gather=.7, both=.15,                 # only for several functions, see joint.py
+               sweep=None, pairs=3., blamed=True, expected=True)          # see sweep.py. pairs: for each single edit
 
 
 class Search:
+    stuck = False                                                      # nothing that is close to the best text helps
+
     def __init__(self, template, seed=1, start=None, **p):
         """start: a genome. The population begins with it and near it, not at random.
 
@@ -142,7 +146,7 @@ class Search:
         return out
 
     def tell(self, rows):
-        """rows: (cell, genome, score). An equal score replaces too: drifting over equal versions is how a plateau is crossed."""
-        for i, g, s in rows:
+        """rows: (cell, genome, score, scores of the functions, text). An equal score replaces too: drifting over equal versions is how a plateau is crossed."""
+        for i, g, s, *_ in rows:
             if not self.cells[i] or s <= self.cells[i][0]:
                 self.cells[i] = (s, g)

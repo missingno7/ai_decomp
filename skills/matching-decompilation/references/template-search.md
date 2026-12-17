@@ -9,7 +9,8 @@ and `show watcom-batch` or `show msvc-batch` for the compiler side. For edits wi
 
 Each of these has ended long searches that could not succeed.
 
-1. **Check the program.** Compare reads, writes, calls and constants. A search gains bytes with wrong code.
+1. **Check the program.** Compare reads, writes, calls and constants: `matchkit.solve.check` does it in a second. Where it names something, 1 of 28
+   past drafts closed by search, else 1 of 4. A search gains bytes with wrong code.
 2. **Check the original for reads of unset values** (`registry.py show unset-read-scan`). No correct body matches
    such a function without knowing the bug.
 3. **Check the context.** Shift the declaration count with filler in scratch. If the residue moves, work on headers,
@@ -23,8 +24,8 @@ Each of these has ended long searches that could not succeed.
 | Others | Unknown. Measure, or compile one at a time | |
 
 Watcom numbers come from three projects, VC5 numbers from 4,060 accepted functions of Blood II. Measure your own unit
-with `tools/probes/watcom.py` in ai_decomp, or score its accepted functions with `matchkit/compile/msvc.py`. A function that shares its return tail with a neighbour cannot be
-batched on Watcom.
+with `tools/probes/watcom.py` in ai_decomp, or score its accepted functions with `matchkit/compile/msvc.py`. A function that ends in the return tail of a *later*
+function cannot be batched on Watcom; for an earlier one the batch brings the neighbour along.
 
 ## Write the template
 
@@ -90,14 +91,17 @@ A template that contains the answer closed within about 1,000 to 4,000 versions 
 
 ## Without a template of your own
 
-`matchkit/search/auto.py` writes one from the body: types, scopes, locals added and removed, loop and branch forms, order of
+`matchkit/solve.py` writes it from the body and searches: types, scopes, locals added and removed, loop, branch and switch forms, order of
 statements and operands (`registry.py show auto-template`). Use it first on every correct body that is not exact.
 
-1. Run it with `start=True` for a few minutes. Of 46 past small fixes 13 closed this way without reasoning; of 22 open functions none.
-2. Say what you expect: `settings={'likely': {'loop': 5, 'type': 3, 'order': 0}}`. Naming only the right kinds cut the versions to
-   about a third, wrong ones lost solutions. Take the hint from the difference in this function: the habits of the whole project did not help.
-3. Read the report. Where an instruction never appeared, the form is missing: add it to the generated text by hand. It is an ordinary
-   template. If nothing is missing, the differences are coupled or lie in an inlined helper.
+1. Run it for a few minutes. About one in five past near misses closes this way without reasoning, most of them within 20 seconds. So do
+   not wait for hours: if nothing closed, the report is the result. One round of reasoning on it, one more run, then take another function.
+2. It looks at inlined helpers by itself. A helper that is exact alone can still be wrong where it is expanded, and then its call is the line
+   that differs in every caller. `compile/inline.py` lists what is expanded where.
+3. Read the report. An instruction never appeared: first compare reads, calls, arguments and constants with the original, because the
+   program is wrong more often than a form is missing. Then add the form to the template by hand. Nothing missing, only stack places:
+   `registry.py show watcom-home-order`.
+4. If you know the kind of change, say it: `settings={'likely': {'loop': 5, 'order': 0}}`. Take it from the difference in this function.
 
 On a new compiler or project run `tools/probes/coverage.py` on the accepted functions. It lists constructions that matched code uses and
 the template cannot write, and with `--exe` those that never change the code.

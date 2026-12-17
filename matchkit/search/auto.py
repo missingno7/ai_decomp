@@ -11,12 +11,15 @@ The name of a choice begins with its kind, so a caller can say which kinds are l
   loop                                   for, while, do behind a test, do; the first statement before the loop
   side, tail                             which side of a branch comes first, if/else or ?:; the statement behind it inside both
   move, both, step, compound, split      across a call; a = b = 0; p[n++] = x; x += e; a sum in steps
-  order, bound, address, cast            operands; x > 5 or x >= 6; &a[i] or a + i; a sum cast to the type of its local
+  order, bound, address                  operands, also of && and ||; x > 5 or x >= 6, also x > a - 24; &a[i] or a + i
+  cast                                   a sum cast to the type of its local, an argument cast to 16 bits, a cast left out
+  choose                                 a switch as a chain of ifs and back
+  alike                                  another function of a group that the caller names, such as abs, iabs, abs32_inline
   always                                 order of the declarations, of a run of assignments and of the cases of a switch
 
 Meaning is not checked: only the bytes decide, so the search has to refuse versions that read unset locals. Forms that a compiler
 always treats alike are left out, because each one makes the search longer: !x and x == 0, x << 3 and x * 8, a && b and two ifs, an
-early return (measured for Watcom 9.5b only). Not written: if/else chains as switch, pointers as indexes, other casts, inline helpers.
+early return (measured for Watcom 9.5b only). Not written: pointers as indexes, other casts, a helper in place of an expression.
 
 The idea and the choices for locals, loops and sums are from rayman_recon@3c09836:tools/autotpl.py.
 """
@@ -37,13 +40,21 @@ STEPS = ('++', '--')
 VALUES, MOVES, TEXT = 14, 12, 2500                                     # new locals, statements that may pass another one, longest branch written twice
 
 
-def template(body, types=None, full=False):
-    """full: unsigned types too, every local on its own (else x and y share one type) and the order of & | ^."""
-    return Auto(body, types, full).template()
+def template(body, types=None, full=False, alike=()):
+    """full: unsigned types too, every local on its own (else x and y share one type) and the order of & | ^.
+
+    alike: groups of functions or macros that mean the same, (('abs', 'iabs'), ('max', 'MAX'))."""
+    return Auto(body, types, full, alike).template()
+
+
+def templates(bodies, types=None, full=False, alike=()):
+    """One template for {function: body}, such as a helper and everything that expands it. The choices of function f end with __f."""
+    return ''.join(f'@@ {n}\n'+re.sub(r'\[\[(\w+)=', rf'[[\1__{n}=', template(b, types, full, alike)) for n, b in bodies.items())
 
 
 class Auto:
-    def __init__(self, body, types=None, full=False):
+    def __init__(self, body, types=None, full=False, alike=()):
+        self.alike = {n: [n, *(m for m in group if m != n)] for group in alike for n in group}
         self.t, self.full, types = strip_comments(body.replace('\r\n', '\n')).strip(), full, types or {}
         if re.search(r'(?m)^\s*#', self.t):
             raise ValueError('preprocessor lines in the body')
@@ -151,7 +162,7 @@ class Auto:
                 continue
             if sum(n.a <= u.a < n.b for u in uses[v]) < len(uses[v]) and not any(x.a < n.a and n.b <= x.b for x, _, _ in self.own):
                 self.own.append((n, v, f'{v}_{len(self.own)+2}'))
-        self.inline = {}                                               # set once, used up to three times: the expression itself
+        self.inline = {}                                               # set once, used up to eight times: the expression itself
         sets = collections.defaultdict(list)
         for s in (s for b in self.blocks for s in b.c if s.k == 'expr' and s.c[0].k == 'assign' and s.c[0].c[0].k == 'id'):
             sets[s.c[0].c[0].op].append(s.c[0])
@@ -160,7 +171,7 @@ class Auto:
             it, one = self.decls[v][1], sets[v]
             value = one[0].c[1] if len(one) == 1 and not it.c and one[0].op == '=' else it.c[0] if it.c and not one else None
             rest = [n for n in uses[v] if not one or n is not one[0].c[0]]
-            if value is not None and not self.steps(value) and 0 < len(rest) <= 3 and value.b-value.a <= 60 \
+            if value is not None and not self.steps(value) and 0 < len(rest) <= 8 and value.b-value.a <= 80 \
                     and not any(id(n) in written or n.a < value.a for n in rest) and v not in {*self.shared, *kept}:
                 if v not in self.reach(value):                         # a = b; b = a; would go round for ever
                     self.inline[v] = value
@@ -292,14 +303,14 @@ class Auto:
         """Orders of a sum that begin with a positive term"""
         terms = self.chain(n)
         out = [terms]
-        if len(terms) <= 4 and not any(self.steps(x) for _, x in terms):
+        if len(terms) <= 5 and not any(self.steps(x) for _, x in terms):
             for i in range(len(terms)):
                 for j in range(len(terms)):
                     q = terms[:]
                     q.insert(j, q.pop(i))
                     if q[0][0] == '+' and q not in out:
                         out.append(q)
-        return out[:6]
+        return out[:13]
 
     def form(self, n):
         k, op = n.k, n.op
@@ -317,6 +328,12 @@ class Auto:
             return self.gene(*[self.sum(q) for q in self.orders(n)])
         if k == 'bin' and op in FLIP:
             return self.compare(n, op)
+        if k == 'bin' and op in ('&&', '||'):
+            return self.logic(n, op)
+        if k == 'cast' and '*' not in op and not self.steps(n):
+            return self.gene(self.copy(n), self.par(n.c[0]), kind='cast')
+        if k == 'call' and n.c[0].k == 'id':
+            return self.call(n)
         if k == 'bin' and (op == '*' or self.full and op in ('&', '|', '^')) and n.c[1].k != 'num' and not self.steps(n):
             a, b = n.c
             return self.gene(f'{self.E(a) if a.k == "bin" and a.op == op else self.side(a)} {op} {self.side(b)}', f'{self.side(b)} {op} {self.side(a)}')
@@ -325,6 +342,33 @@ class Auto:
             return self.gene('&'+self.E(n.c[0]), f'{self.par(a)} + {self.par(i)}', kind='address')
         return self.copy(n)
 
+    def logic(self, n, op):
+        """The operands of a || b || c in another order"""
+        terms, left = [n.c[1]], n.c[0]
+        while left.k == 'bin' and left.op == op:
+            terms.append(left.c[1])
+            left = left.c[0]
+        terms = [left, *reversed(terms)]
+        texts, out = [self.E(x) for x in terms], []
+        places = range(len(terms)) if len(terms) <= 4 and not any(self.steps(x) for x in terms) else (0,)
+        for i in places:
+            for j in places:
+                q = texts[:]
+                q.insert(j, q.pop(i))
+                out.append(f' {op} '.join(q))
+        return self.gene(*out)
+
+    def call(self, n):
+        name, args = n.c[0].op, []
+        if name not in self.alike and not n.c[1:]:
+            return self.copy(n)
+        for x in n.c[1:]:
+            t = self.E(x)
+            whole = x.k in ('field', 'index') or x.k == 'bin' and x.op in ('+', '-', '*', '/', '%', '>>', '<<', '&')
+            args.append(self.gene(t, f'({self.spelled["s16"]})({t})', kind='cast') if whole and not self.steps(x) and not self.pointer(x) else t)
+        called = self.gene(*self.alike[name], name='alike_'+name) if name in self.alike else name
+        return f'{called}({", ".join(args)})'
+
     def compare(self, n, op):
         """a op b, where op may be the opposite of what the text has"""
         a, b = n.c
@@ -332,6 +376,15 @@ class Auto:
         if b.k == 'num' and op not in ('==', '!=') and re.fullmatch(r'0[xX][0-9a-fA-F]+|[1-9]\d*|0', b.op):
             other, k = {'>': ('>=', 1), '<': ('<=', -1), '>=': ('>', -1), '<=': ('<', 1)}[op]
             return self.gene(plain, f'{self.arith(a)} {other} {int(b.op, 0)+k}', kind='bound')
+        if b.k == 'num' and op in ('==', '!=') and b.op == '0':        # the same for an unsigned value
+            return self.gene(plain, f'{self.arith(a)} {"<=" if op == "==" else ">"} 0', kind='bound')
+        terms = self.chain(b)
+        if op not in ('==', '!=') and len(terms) > 1 and terms[-1][1].k == 'num' and re.fullmatch(r'[1-9]\d*', terms[-1][1].op) and not self.steps(n):
+            other, k = {'>': ('>=', 1), '<': ('<=', -1), '>=': ('>', -1), '<=': ('<', 1)}[op]
+            value = int(terms[-1][1].op)*(1 if terms[-1][0] == '+' else -1)+k
+            rest = self.sum(terms[:-1])
+            end = f' + {value}' if value > 0 else f' - {-value}' if value else ''
+            return self.gene(plain, f'{self.arith(a)} {other} {rest}{end}', f'{self.arith(b)} {FLIP[op]} {self.arith(a)}', kind='bound')
         if b.k == 'un' and b.op == '-' and b.c[0].k == 'num':
             return self.gene(plain, plain+'U', kind='bound') if op in ('==', '!=') and b.c[0].op.isdigit() else plain
         if b.k != 'num' and a.k != 'num' and not self.steps(n):
@@ -462,12 +515,69 @@ class Auto:
             c, body = s.c
             return self.loop(s.op or k, '', [], self.E(c), '', body, pad, self.steps(c))
         if k == 'switch':
-            return f'switch ({self.E(s.c[0])}) '+(self.cases(s.c[1], pad) or self.branch(s.c[1], pad))
+            plain = f'switch ({self.E(s.c[0])}) '+(self.cases(s.c[1], pad) or self.branch(s.c[1], pad))
+            chain = self.ifs(s, pad)
+            return self.gene(plain, chain, kind='choose') if chain and len(plain)+len(chain) < 2*TEXT else plain
         if k == 'return' and s.c:
             return f'return {self.E(s.c[0])};'
         return s.op if k == 'text' else self.t[s.a:s.b]
 
-    def condition(self, s, pad, extra):
+    def ifs(self, s, pad):
+        """A switch as a chain of ifs, or None"""
+        x, rows, body = s.c[0], [], s.c[1].c if s.c[1].k == 'block' else []
+        if self.steps(x) or x.k not in ('id', 'field', 'index', 'paren') or not body or body[0].k != 'label':
+            return None
+        for i, y in enumerate(body):
+            if y.k == 'label':
+                if not i or body[i-1].k in ('break', 'return', 'goto', 'continue'):
+                    rows.append(([], []))
+                elif body[i-1].k != 'label':                           # runs into the next case
+                    return None
+                rows[-1][0].append(self.S(y)[:-1].strip())
+            elif y.k == 'decl':
+                return None
+            elif y.k != 'break' or i+1 < len(body) and body[i+1].k != 'label':
+                rows[-1][1].append(y)
+        last = [r for r in rows if 'default' in r[0]]
+        if len(rows) > 5 or len(rows) == len(last) or any(n.k == 'break' for _, b in rows for y in b for n in y.walk()):
+            return None
+        out = []
+        for labels, b in (*(r for r in rows if r not in last), *last):
+            test = ' || '.join(f'{self.par(x)} == {n[4:].strip()}' for n in labels)
+            inner = self.branch(self.keep(N('block', '', body[0].a, body[-1].b, b)), pad)
+            out.append(inner if 'default' in labels else f'if ({test}) {inner}')
+        return ' else '.join(out)
+
+    def switch(self, s, pad):
+        """if (x == A) .. else if (x == B) .. else .. as a switch, or None"""
+        x, rows = None, []
+        while s is not None:
+            s = s.c[0] if s.k == 'block' and len(s.c) == 1 and s.c[0].k == 'if' else s
+            tests = [s.c[0]] if s.k == 'if' else []
+            while tests and tests[0].k == 'bin' and tests[0].op == '||':
+                tests[:1] = tests[0].c
+            good = [t for t in tests if t.k == 'bin' and t.op == '==' and (t.c[1].k == 'num' or t.c[1].k == 'id' and t.c[1].op.isupper())
+                    and (x is None or self.S(t.c[0]) == self.S(x)) and not self.steps(t.c[0])]
+            if not good or len(good) < len(tests) or len({self.S(t.c[0]) for t in good}) > 1:
+                if not rows:
+                    return None
+                rows.append((['default'], s))
+                break
+            x = good[0].c[0]
+            rows.append((['case '+self.S(t.c[1]) for t in good], s.c[1]))
+            s = s.c[2] if len(s.c) > 2 else None
+        if len(rows) > 5 or len({n for r in rows for n in r[0]}) < sum(len(r[0]) for r in rows) \
+                or any(n.k == 'break' for _, b in rows for n in b.walk()):
+            return None
+        deep = pad+'    '
+        return f'switch ({self.E(x)}) {{\n'+''.join(f'{deep}{" ".join(n+":" for n in labels)} {self.branch(b, deep)} break;\n' for labels, b in rows)+pad+'}'
+
+    def condition(self, s, pad, extra, inner=False):
+        plain = self.branches(s, pad, extra)
+        other = self.switch(s, pad) if not extra and not inner else None
+        return self.gene(plain, other, kind='choose') if other and len(plain)+len(other) < 2*TEXT else plain
+
+    def branches(self, s, pad, extra):
         c, a = s.c[0], s.c[1]
         b = s.c[2] if len(s.c) > 2 else None
         if b is None:
@@ -478,7 +588,7 @@ class Auto:
             return self.gene(f'if ({test}) {l} = {p}; else {l} = {q};', f'{l} = ({test}) ? {p} : {q};',
                              *([f'{l} = {q}; if ({test}) {l} = {p};'] if safe else []), f'if ({self.opposite(c)}) {l} = {q}; else {l} = {p};', kind='side')
         if b.k == 'if' and (not extra or len(b.c) > 2):
-            return f'if ({self.E(c)}) {self.branch(a, pad, extra)} else {self.write(b, pad, extra)}'
+            return f'if ({self.E(c)}) {self.branch(a, pad, extra)} else {self.condition(b, pad, extra, True)}'
         x, y = self.branch(a, pad, extra), self.branch(b, pad, extra)
         if len(x)+len(y) > TEXT:
             return f'if ({self.E(c)}) {x} else {y}'

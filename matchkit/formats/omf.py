@@ -1,8 +1,8 @@
 """Strict reader for OMF objects and libraries (16 and 32 bit): Watcom, TASM and Phar Lap "Easy OMF-386" modules.
 
 A record or field that the reader does not know is an error. Nothing is skipped in silence, because a caller that forgets to
-look would accept less than it thinks. Comments and line numbers have no effect on code: comments are kept, line numbers
-are ignored.
+look would accept less than it thinks. Comments and line numbers have no effect on code: comments and line numbers
+are kept.
 
 TASM 2.0 /op uses location 5 for a 32-bit offset. That dialect is recognized from evidence in the module, never from the
 values. In every other module location 5 is a 16-bit offset.
@@ -75,6 +75,7 @@ class Module:
         self.externs = [None]          # 1-based; entries are names
         self.publics = []              # (name, seg, off, local)
         self.comdefs = []
+        self.lines = []                # (seg, off, line)
         self.fixups: list = []
         self.chunks: list = []         # (seg index, offset, length) per LEDATA/LIDATA, in record order
         self.comments = []
@@ -381,8 +382,14 @@ def _parse_module(data, pos):
         elif typ in (0x8A, 0x8B):
             m._detect_dialect(dialect_comments, fixup_records)
             return m, pos
-        elif typ in (0x94, 0x95, 0xC4, 0xC5):
-            pass  # line numbers of segments and COMDATs: no effect on code
+        elif typ in (0x94, 0x95):      # line numbers: no effect on code
+            r.idx()
+            si = _segment(m, r.idx())
+            while r.more():
+                line = r.u16()
+                m.lines.append((si, r.off(), line))
+        elif typ in (0xC4, 0xC5):
+            pass  # line numbers of COMDATs
         else:
             raise ValueError(f"unknown OMF record {typ:#04x} at {pos - 3 - ln:#x}")
     raise ValueError("no MODEND")

@@ -268,7 +268,16 @@ retry_if = "The report says coupled and the template is known to be complete. Ra
 id = "hints-from-the-habits-of-a-project"
 idea = "Weigh each kind of choice by how often the matched code of the project uses the rarer form"
 scope = "Watcom 9.5b, 13 past fixes of Lame Duke that the search can solve, 3 seeds, and its open functions"
-result = "Past fixes: 35 of 39 runs exact against 34, median 540 versions against 720. 22 open functions, one run each: 6 ended nearer, 9 further away, none exact, and more instructions stayed unproduced (482 against 355). A hint with the right kinds for the function: 31 of 33 against 27, median 180 against 540"
+result = "Past fixes: 35 of 39 runs exact against 34, median 540 versions against 720. 22 open functions, one run each: 6 ended nearer, 9 further away, none exact, and more instructions stayed unproduced (482 against 355). A hint with the right kinds for the function: 31 of 33 against 27, median 180 against 540. Those numbers are from the population; the sweep made hints matter less"
 outcome = "inconclusive"
 refs = ["matchkit/search/population.py"]
 retry_if = "The weights come from the place itself, for example from accepted functions with the same instructions at the difference"
+
+[[tried]]
+id = "more-engine-for-automatic-templates"
+idea = "Solve more past fixes with a better search over the same template: sweep, pairs, learned order, blamed lines, a new template from the best text"
+scope = "Watcom 10.6, 409 past fixes of Rayman that were not used for tuning, 60 s each"
+result = "About one in five with every engine. The sweep needs a quarter of the versions. The learned order and the new template changed nothing"
+outcome = "failed"
+refs = ["tools/probes/history.py"]
+retry_if = "The misses are no longer wrong programs and missing forms"

@@ -214,3 +214,50 @@ what = "Compare the value of a floating-point constant that the compiler pools (
 source = "matchkit/compile/msvc.py"
 missing_in = ["blood2_recon"]
 checked = "tests"
+
+[[backlog]]
+id = "solve-open-functions"
+what = "Run matchkit/solve.py once on every open function: a pinned copy with tools/share.py, an adapter of about 60 lines, a few minutes each. Compare its best body with yours and read its report before the next manual round"
+source = "matchkit/solve.py"
+missing_in = ["mdk_recon", "rayman_recon"]
+checked = "tests"
+risk = "A shorter score can belong to another program. The project's gate decides"
+
+[[backlog]]
+id = "another-program-check"
+what = "Before any search, name calls, globals, fields and constants that only the original or only our code has. It speaks for 10 of Rayman's 41 open functions at f207404, such as a float in CalcTab that is 3 units off in the last place and clear_memory called where the original fills inline"
+source = "matchkit/x86/facts.py"
+missing_in = ["mdk_recon", "rayman_recon"]
+checked = "tests"
+risk = "Silence proves nothing, and one spelling in nine shows too"
+
+[[backlog]]
+id = "two-turns"
+what = "Try every single edit of a template once and join what helps before the population starts. About a quarter of the versions for the same solutions"
+source = "matchkit/search/sweep.py"
+missing_in = ["mdk_recon", "rayman_recon"]
+checked = "tests"
+
+[[backlog]]
+id = "blame-by-line-numbers"
+what = "-d1 does not change the code of Watcom 9.5, 10.6 and 11.0, so its line numbers say which source line gives a wrong instruction. Put that into the packet for a model"
+source = "matchkit/compile/watcom.py"
+missing_in = ["mdk_recon", "rayman_recon"]
+checked = "code"
+risk = "Compared on 474 functions of 9.5, 1,863 of 10.6 and 1,493 of 11.0: one changed, on 11.0"
+
+[[backlog]]
+id = "expanded-helpers-by-probe"
+what = "Ask the compiler which helpers it expands where, with a probe call in front of every body. A helper that is exact alone was wrong where it was expanded in five of eight past fixes of Lame Duke"
+source = "matchkit/compile/inline.py"
+missing_in = ["mdk_recon", "rayman_recon"]
+checked = "tests"
+risk = "Few helpers there: 8 in MDK and 5 in Rayman"
+
+[[backlog]]
+id = "benchmark-from-history"
+what = "Judge a change of the search on the project's own past fixes, with one half that is never looked at. A gain of ten on the half used for tuning was four on the other"
+source = "tools/probes/history.py"
+missing_in = ["mdk_recon", "rayman_recon"]
+checked = "tests"
+risk = "MDK commits no near misses, so its history gives no cases. It would have to keep its drafts"

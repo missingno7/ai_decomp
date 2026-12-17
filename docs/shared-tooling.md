@@ -37,10 +37,12 @@ if __name__ == '__main__':                                  # the workers import
     print(run(Functions, (compiler, source, ['f'], target, 'esp'), template, minutes=5, jobs=12))
 ```
 
-- No template yet? `matchkit.search.auto.template(body, types)` writes one, and `run(..., start=True)` begins at that body.
+- **Start with `matchkit.solve.solve`.** It needs no template and takes the helpers that are expanded in the function into account.
+  `target(name)` is the function above that returns a `Code`. Pass `types` (the project's typedefs) and `alike` (its names for abs, min and max).
 - The frame is `'ebp'`, or `'esp'` for functions that address their locals through ESP. On 61 such
   functions both settings needed the same number of versions.
-- List an inlined helper in front of its caller, with its own target if it has one.
+- Several functions go into one version, an inlined helper with its own target if it has one. Each is compiled once for each text of
+  itself and its helpers, the score of each stays visible in `Result.parts`, and `hold` names helpers that have to stay exact.
 - Pass `free=` for functions of the file that do not match yet. All others are protected.
 - A reported version still goes through the project's gate.
 
@@ -78,11 +80,13 @@ Cut along these lines. Each has at least two real users today.
 ```text
 matchkit/
   problem.py   evaluate, confirm: all that search and compile know of each other
-  search/      template, population, driver, auto, csyntax          no compiler, no format
+  solve.py     one open function from its body to a result          uses search and compile, Watcom only
+  search/      template, sweep, population, driver, auto            no compiler, no format
   unset.py     refuses versions that read unset locals              C text
-  x86/         align, score. Planned: unset-read scan of the original
+  x86/         align, score, facts. Planned: unset-read scan of the original
   formats/     omf, coff, pe. Planned: le, mz (one per dialect)     bytes in, records out, strict
   compile/     watcom, msvc, and what both share                    one file per compiler family
+               inline: which helper is expanded where. repairs: learned order of edits, a table per compiler
 project/
   adapter.py   target from the oracle, paths, flags                 about 50 to 150 lines
   ledger, manifests, gate, promotion, source policy                 stay here
@@ -109,7 +113,7 @@ Ordered by expected gain per effort. "Users" counts projects with open matching 
 | 1 | Template search, stall report, Watcom and Visual C++ batch: **done** | MDK, Rayman, Lame Duke, Blood II, Hercules | Removes the fork and opens VC5 | medium | `template-search`, `watcom-batch`, `missing-instructions` |
 | 2 | x86-32 alignment and score: **done** | same five | One honest score, comparable results | medium | `edit-search-mdk`, `aligned-residue-classes` |
 | 3 | Unset-read scan | same four | Finds functions that no body can match | small | `unset-read-scan` |
-| 4 | Search benchmark with hard cases | same four | Protects 1 to 3 against regressions | medium | `sealed-search-benchmark`, `search-self-test` |
+| 4 | Search benchmark with hard cases: **done** for Watcom, `tools/probes/history.py` | same four | Protects 1 to 3 against regressions | medium | `sealed-search-benchmark`, `search-self-test` |
 | 5 | PE and COFF readers: **done** | Blood II, Hercules, Blupi, Jazz2 | New Win32 projects start in a day | small | `pe-coff-kernel` |
 | 6 | Cost script | any agent campaign | Five scripts count differently today | small | `cost-accounting` |
 | 7 | OMF readers with one control suite. Watcom and TASM: **done** | MDK, Rayman, Lame Duke, KE4, SimAnt, PoP2 | Closes real gaps in strictness | medium | `omf-watcom`, `omf-16bit-msc`, `omf-borland` |
@@ -127,9 +131,9 @@ Each step is useful alone and can be the last one.
 | 0 | Registry, guidance, this plan | Done 2026-12-16 |
 | 1 | Offer the backlog to MDK and Rayman at their next pause | Each entry is taken or refused with a reason |
 | 2 | Parity on Blood II's own accepted functions | Done 2026-12-17. 4,057 of 4,060 equal, three wrong constants found in accepted source |
-| 3 | Write the benchmark set, at first 20 VC5 and 20 Watcom cases | Two runs give equal results |
+| 3 | Write the benchmark set | Watcom done 2026-12-17: 551 past fixes of Rayman, made from its git history by `tools/probes/history.py`. VC5 open |
 | 3b | Automatic template, with a check against matched code | Done 2026-12-17. [Results and next steps](evolutionary-matching.md#what-the-genome-can-write-and-the-plan) |
-| 4a | `matchkit/search` from `forms.py`, with a Watcom adapter | Done 2026-12-17. Same versions in the same order as MDK's engine, same score except for indirect jumps |
+| 4a | `matchkit/search` from `forms.py`, with a Watcom adapter | Done 2026-12-17. Same versions in the same order as MDK's engine, same score except for indirect jumps and, since then, the width of a register |
 | 4b | Trial on Lame Duke's open functions | Done 2026-12-17, see below |
 | 4c | VC5 adapter | Done 2026-12-17 |
 | 5 | Trial on Blood II, [adoption plan](adoption-blood2-hercules.md) | Started: two open functions closed. Retrospective test and control arm are open |

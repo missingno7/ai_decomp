@@ -12,7 +12,9 @@ import sys
 import time
 from dataclasses import dataclass, field
 
+from .joint import Joint
 from .population import DEFAULT, Search
+from .sweep import Sweep
 from .template import Template
 
 
@@ -92,19 +94,29 @@ class _Pool:
             pass
 
 
-def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, first=False, settings=None, keep=30, patience=40000, starts=1, start=False):
+def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, first=False, settings=None, keep=30, patience=40000, starts=1, start=False, again=None):
     """factory(*args) makes the Problem. jobs=1 runs in this process and gives the same result every time.
 
     first: stop at the first confirmed version. versions: stop after this many, for comparisons.
     patience: stop after this many versions without a better score, or start again with the next seed. None: never.
     starts: populations to try one after the other. The same best score from each is a stronger sign of a missing alternative.
-    start: True begins at the text as it stands, the first alternative everywhere, as a template of auto.py needs. Or a genome."""
+    start: True begins at the text as it stands, the first alternative everywhere, as a template of auto.py needs. Or a genome.
+    With a start every single edit is tried first (sweep.py), else the population begins at random. settings={'sweep': ...} overrides it.
+    again: a function that writes a template from a text, such as auto.template. When a sweep is stuck the best text gets a template of
+    its own, because a changed loop or a new local offers edits that the first template could not have."""
     unknown = set(settings or ())-set(DEFAULT)
     if unknown:
         raise ValueError(f'unknown settings {sorted(unknown)}')
     T = template if isinstance(template, Template) else Template(template)
     origin = T.first() if start is True else start or None
-    S, here = Search(T, seed, origin, **(settings or {})), factory(*args)
+    here = factory(*args)
+    links = here.links() if (settings or {}).get('joint', True) else {}
+
+    def population(seed):
+        if bool(start) if (settings or {}).get('sweep') is None else settings['sweep']:
+            return Sweep(T, seed, origin, here, **(settings or {}))
+        return Joint(T, seed, origin, links, **(settings or {})) if len(links) > 1 else Search(T, seed, origin, **(settings or {}))
+    S, first_one, written = population(seed), (T, origin), {T.express(dict(origin))[0]} if origin else set()   # written: texts that had a template of their own
     report, t0, pending, results, hits = Report(), time.time(), [], {}, {}
     lowest = {c: [None]*n for c, n in T.size.items()}
     lost = {}                                                          # {(choice, alternative): a version that was left out}
@@ -129,20 +141,21 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
                 batch = p[0]
                 report.versions += len(batch)
                 report.failed += sum(t not in got for *_, t in batch)
+                mine = p[2].T is T
                 if p[2] is S:
-                    S.tell([(i, g, got[t].score) for i, g, t in batch if t in got])
+                    S.tell([(i, g, got[t].score, got[t].parts, t) for i, g, t in batch if t in got])
                     low = min((got[t].score for *_, t in batch if t in got), default=None)
                     if low is not None and (fresh[1] is None or low < fresh[1]):
                         fresh = [report.versions, low]
                 for _, g, t in batch:
                     r = got.get(t)
                     if r is None:
-                        for c in T.express(dict(g), S.rng)[1]:
+                        for c in () if not mine else T.express(dict(g), S.rng)[1]:
                             lost.setdefault((c, g[c]), t)
                         continue
                     if r.key not in results or (r.score, len(t)) < (results[r.key][0].score, len(results[r.key][2])):
                         results[r.key] = (r, g, t)
-                    for c in T.express(dict(g), S.rng)[1]:
+                    for c in T.express(dict(g), S.rng)[1] if mine else ():
                         old = lowest[c][g[c]]
                         lowest[c][g[c]] = r.score if old is None else min(old, r.score)
                     if not r.score and len(hits) < 3000:
@@ -153,6 +166,18 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
                 if low is not None and (not report.curve or low < report.curve[-1][1]):
                     report.curve.append((report.versions, low))
                     _settle(here, [min(results.values(), key=lambda r: (r[0].score, len(r[2])))], hits)
+            if again and S.stuck and not report.exact and results:
+                S.stuck, best = False, min(results.values(), key=lambda r: (r[0].score, len(r[2])))[2]
+                if best not in written:
+                    written.add(best)
+                    try:
+                        T = Template(again(best))
+                    except ValueError:                                 # a text that the writer cannot read
+                        continue
+                    origin, lost = T.first(), {}
+                    lowest = {c: [None]*n for c, n in T.size.items()}
+                    S = population(seed+len(written))
+                    continue
             if first and report.exact:
                 report.finished = 'first confirmed version'
             elif versions and report.versions >= versions:
@@ -163,7 +188,10 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
                     report.finished = f'no better score in {patience} versions'
                     fresh[1] = None
                 else:                                                  # results of the old population still count, but not here
-                    S, fresh = Search(T, seed+len(report.starts), origin, **(settings or {})), [report.versions, None]
+                    if T is not first_one[0]:
+                        (T, origin), lost = first_one, {}
+                        lowest = {c: [None]*n for c, n in T.size.items()}
+                    S, fresh = population(seed+len(report.starts)), [report.versions, None]
             elif time.time()-t0 >= minutes*60:
                 report.finished = 'time'
     finally:
@@ -184,12 +212,28 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
     report.best = ranked[:5]
     if ranked and not report.exact:
         report.stall = here.explain([t for *_, t in ranked[:400]])
-    used = [(g, T.express(dict(g), S.rng)[1]) for _, g in report.exact]
+    used = [(g, T.express(dict(g), S.rng)[1]) for _, g in report.exact if g.keys() >= T.size.keys()]
     report.choices = {c: [(T.text[c][k], lowest[c][k], sum(c in u and g[c] == k for g, u in used)) for k in range(n)]
                       for c, n in T.size.items()}
     never = [(c, k) for c, k in sorted(lost) if lowest[c][k] is None]
     report.refused = [(c, T.text[c][k], here.refusal(lost[c, k])) for c, k in never[:8]]
     return report
+
+
+def relay(factory, args, wide, narrow, minutes=5., share=.35, **k):
+    """First every single edit of a wide template, then a population on a narrow one, both from the body as it stands.
+
+    They solve different functions. On 280 past fixes of one project that no rule here was made from, 60 s each, the sweep solved 55, all of
+    them within 20 s, and the population 51, 62 between them. On 129 others the relay and the population alone solved 23 each, the relay with
+    half the versions. The Report is that of the turn that came further."""
+    k = {'first': True, 'start': True, 'patience': 4000, **k}
+    one = run(factory, args, wide, minutes*share, **{**k, 'starts': 1})
+    if one.exact or one.finished == 'number of versions':
+        return one
+    two = run(factory, args, narrow, minutes-one.seconds/60, **{**k, 'starts': 99, 'settings': {**(k.get('settings') or {}), 'sweep': False}})
+    better = two if two.exact or not one.best or two.best and two.best[0][0].score < one.best[0][0].score else one
+    better.versions, better.seconds = one.versions+two.versions, one.seconds+two.seconds
+    return better
 
 
 def _settle(problem, rows, hits):

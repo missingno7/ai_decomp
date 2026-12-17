@@ -164,6 +164,22 @@ class Template:
                 for a in alternatives:
                     walk(a)
         walk(self.seq)
+        self.part, section = {}, [None]                                # {choice or number of a block: the functions (@@ lines) it stands in}
+        self.kind = {k: re.match('[a-z]*', k)[0] for k in self.size}   # what auto.py calls it, and for a block names, run or pieces
+
+        def owners(seq):
+            for x in seq:
+                if isinstance(x, str):
+                    for m in re.finditer(r'(?m)^(?:@@ (\S+)|<<(\d+)([;:]?))', x):
+                        section[0] = m[1] or section[0]
+                        if m[2]:
+                            self.part.setdefault(m[2], set()).add(section[0])
+                            self.kind[m[2]] = {'': 'names', ';': 'run', ':': 'pieces'}[m[3]]
+                else:
+                    self.part.setdefault(x[0], set()).add(section[0])
+                    for a in x[2]:
+                        owners(a)
+        owners(self.seq)
         for name, count in followers:
             if self.size.get(name) != count:
                 raise ValueError(f'[[{name}?..]] has {count} alternatives, its choice has {self.size.get(name)}')
