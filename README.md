@@ -96,6 +96,7 @@ skills/matching-decompilation/
   scripts/omf_controls.py     portable synthetic OMF inputs and expected results
 matchkit/                     shared modules: template search, x86 score, OMF reader, batched Watcom compile
 docs/shared-tooling.md        how to use matchkit in a project, its rules and the roadmap
+docs/research.md              what was measured, ruled out and left open, and where to invest next
 docs/evolutionary-matching.md what reasoning-guided search can do, evidence and design
 docs/benchmark.md             proposal for testing tools on solved functions
 docs/adoption-blood2-hercules.md  trial plan for the two VC5 projects

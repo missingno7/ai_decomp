@@ -280,4 +280,13 @@ scope = "Watcom 10.6, 409 past fixes of Rayman that were not used for tuning, 60
 result = "About one in five with every engine. The sweep needs a quarter of the versions. The learned order and the new template changed nothing"
 outcome = "failed"
 refs = ["tools/probes/history.py"]
-retry_if = "The misses are no longer wrong programs and missing forms"
+retry_if = "An oracle that follows the known source reaches clearly more than the search. It added 7 of 550"
+
+[[tried]]
+id = "network-that-picks-pairs-of-edits"
+idea = "Predict from what every single edit did to the code which pairs to compile next, with boosted trees or a transformer on a GPU"
+scope = "Watcom 10.6, 900 accepted functions of Rayman with 1 to 4 planted edits, 266,000 compiled pairs, whole files held out"
+result = "Adding the two effects already puts the exact pair first (median), among the first 10 in 86 %. Trees 93 %, a transformer of 3.1 million parameters 92 to 94 %. On real past fixes perfect picking would add about 7 of 550"
+outcome = "failed"
+refs = ["matchkit/search/sweep.py"]
+retry_if = "The set of edits has grown until single ones take minutes, or an oracle reaches clearly more than the search"

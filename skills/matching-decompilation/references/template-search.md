@@ -92,10 +92,12 @@ A template that contains the answer closed within about 1,000 to 4,000 versions 
 ## Without a template of your own
 
 `matchkit/solve.py` writes it from the body and searches: types, scopes, locals added and removed, loop, branch and switch forms, order of
-statements and operands (`registry.py show auto-template`). Use it first on every correct body that is not exact.
+statements and operands, then single edits that change the program (`registry.py show auto-template`). Use it first on every body that is not exact.
 
-1. Run it for a few minutes. About one in five past near misses closes this way without reasoning, most of them within 20 seconds. So do
+1. Run it for a few minutes. About one in four past near misses closes this way without reasoning, most of them within 30 seconds. So do
    not wait for hours: if nothing closed, the report is the result. One round of reasoning on it, one more run, then take another function.
+   It also tries edits that change the program, such as another argument, a constant or a missing call of the original. Read what it found
+   as a claim about the original, not as a spelling.
 2. It looks at inlined helpers by itself. A helper that is exact alone can still be wrong where it is expanded, and then its call is the line
    that differs in every caller. `compile/inline.py` lists what is expanded where.
 3. Read the report. An instruction never appeared: first compare reads, calls, arguments and constants with the original, because the

@@ -3,10 +3,10 @@ import re
 
 from ..problem import Problem, Result
 from ..x86.code import same_reference, wrong_references
-from ..x86.facts import told
+from ..x86.facts import differs, told
 from ..x86.score import differing_bytes, score, signature, stall
 from . import repairs
-from .source import blank, sections
+from .source import SECTION, blank, sections
 
 
 class Compared(Problem):
@@ -21,6 +21,7 @@ class Compared(Problem):
     layout = ''
     known_code = None                                                  # {text of a function and its helpers: (score, differing bytes, key)}
     table = None                                                       # which repairs a difference suggests, see repairs.py
+    places_of = None
     cost = 0                                                           # characters of function text compiled so far
 
     def error(self, log):
@@ -66,6 +67,26 @@ class Compared(Problem):
                 each = [repairs.expect(self.table, s) for s in signs]
                 out[name] = {k: sum(e.get(k, 0) for e in each)/len(each) for k in set().union(*each)}
         return out
+
+    def clues(self, text):
+        got, out = self.batch([text]).get(0, {}), []
+        marks = [(m[1], m.end()) for m in SECTION.finditer(text)] or [(self.names[0], 0)]
+        for k, (name, at) in enumerate(marks):
+            end = len(text) if k+1 == len(marks) else text.rfind('@@', 0, marks[k+1][1])
+            cut, missing = at+blank(text[at:end]).find('{'), {}
+            for kind, rows in differs(self.target[name], got[name], self.frame).items() if name in got and name in self.target else ():
+                missing[kind] = list(dict.fromkeys(self.spelled(kind, what) for what, there, here in rows if there > here))
+            if name not in self.hold:
+                out.append((cut, end, missing, text[at:cut].strip() or self.source[slice(*self.places[name][:2])], self.source))
+        return out
+
+    def spelled(self, kind, what):
+        """A name or number of the compiled code as the source writes it"""
+        what = what[0] if isinstance(what, tuple) else what
+        if kind == 'number':
+            return what
+        name = {a: n for n, a in (self.places_of or {}).items()}.get(what, str(what))
+        return name[1:] if name.startswith('_') else name.rstrip('_')
 
     def links(self):
         parts = sections(self.start(), self.names)

@@ -38,6 +38,11 @@ class Problem:
         the order of the search, never part of a score. {}: not known."""
         return {}
 
+    def clues(self, text):
+        """[(start, end, {'call', 'global', 'number': what only the original has}, header, source file)] of each body in this version
+        that may change, from its first { on. []: not known, so only the template is searched."""
+        return []
+
     def refusal(self, text):
         """Why evaluate left this version out, for the reader."""
         return ''

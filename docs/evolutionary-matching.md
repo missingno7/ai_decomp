@@ -21,8 +21,8 @@ much less than the quality of the template, the speed of a compile and the hones
 | Graded scores beat counting instructions | 27 cases, fails the same correction | Weak |
 | A grid beats a pool for single edits | 10 against 12 of 60, results not committed | No difference seen |
 | Trying every single edit first is faster than a population | 280 past Rayman fixes nobody had looked at, 60 s on one core each: median 60 versions against 240 where both solve. All that the sweep solves it solves within 20 s | Good |
-| It also solves more of them | 55 against 51 there, 11 only by the sweep and 7 only by the population. Both in turn (`driver.relay`) against the population alone on 129 others: 23 and 23 | Not shown. The turns are kept because they solve different functions |
-| A wider genome solves more | Forms read from past Rayman fixes: 19 to 29 of 140 on the half where they were read. On the unseen half only the 55 against 51 above | Small outside the set it was made from |
+| It also solves more of them | 55 against 51 there, 11 only by the sweep and 7 only by the population | Not shown |
+| Edits that change the program solve more | 442 past fixes of Rayman and MDK that nobody had looked at, same time: 120 against 72, 50 only with them and 2 only without ([the record](research.md)) | Good, for Watcom C |
 | A wrong helper is found from its callers | 7 past Lame Duke fixes where helper and caller changed together: the caller alone 0, one flat genome 2, helpers first and compared function by function 3. 44 spoiled helpers: 11 and 19 to 23 | Good for spoiled ones, few real ones |
 | The difference in the code tells which kind of edit repairs it | 3,665 spoiled texts of 967 accepted functions in three projects and compilers. Files held out: the repairing edit at place 2 (median) instead of 17.5. Learned on Watcom 9.5, tested on 10.6: 2.5 instead of 19 | Good |
 | So the order it gives solves more | 30 against 31 of 140 past fixes; 21 and 23 against 19 and 19 of 44 large spoiled cases | Not shown. It only orders the edits |
@@ -91,27 +91,28 @@ template made from that text contains the original. 2,792 functions of MDK, Raym
 
 Rayman's generator does more than this table shows; only the constructions listed were tested.
 
-**What limits it now.** Of 551 past fixes of Rayman, started from the older body, about one in five closes in a minute with every engine we tried.
-For the others each changed place was put back into the known answer alone: 71 % have a place that no edit can repair, 17 % only places that
-need each other, 11 % call or mention something else. Read by hand on the tuning half, most places out of reach are another program: a
-missing store, `> 2` for `> 3`, swapped arguments, a wrong index. The rest are missing forms. On the open functions of
-Rayman and Lame Duke, 61 tried for 6 to 8 minutes each, none closed, and 35 of Rayman's 40 came nearer.
+**What limits it now.** A template keeps the meaning, and most drafts that did not close were another program: a missing store, `> 2` for `> 3`,
+swapped arguments, a wrong index. `search/wild.py` writes such edits, and what the original mentions and the draft does not comes first: a call
+as another function of the file writes it, a constant, a global. With them about one in four past fixes closes in a minute, one in six without.
+What is left needs several new statements at once, a new local with several uses, or other headers. Before these edits existed none of 61 open functions of
+Rayman and Lame Duke closed in 6 to 8 minutes each.
 
 **So the routine is short, and every step has an end:**
 
 1. `solve.check`, a second. Where it names a call, field, global or constant that only one side has, read the original first. Past fixes: 5 of 138
    such closed by search, 112 of 413 of the others. Silence proves nothing.
 2. `solve.solve`, once, a few minutes. It asks the compiler which helpers it expands, searches the function alone, then with its helpers and
-   their accepted callers, each time first every single edit, then a population.
+   their accepted callers, each time first a climb by single edits, then a population. A match it finds can hold a construction that only the
+   score wanted: it takes back what the code does not need, and the review of the source decides about the rest.
 3. One round of reasoning on the report: the line that differs, the instruction that never appeared, the other program.
 4. Step 2 again. Then take it to the gate, or put the function away with its report.
 
-**Do not tune the engine further.** A change needs `tools/probes/history.py`: look at the `tune` half, measure once on `test`. Our forms gained ten on
-the half they were read from and four on the other.
+**Do not tune the order of the search.** Perfect order over the old edits would have added about 7 of 550. New edits pay, and need `tools/probes/history.py`: read
+the misses of the `tune` half, measure once on `test`. The gain was 53 % on the cases that were read and 38 to 159 % on two sets that were not.
 
 | # | Next, when a campaign gives a reason | Why |
 |---|---|---|
-| 1 | Add the form of each fix that the search missed, or note that the draft was wrong | The only change that raised the number of solutions |
+| 1 | Add the edit that would have made each fix the search missed to `wild.py` | The only change that raised the number of solutions, twice now |
 | 2 | Stack places: Rayman's `slotorder.py` behind the report | 13 of its 40 open functions have every instruction and differ in places or registers only |
 | 3 | Types of parameters and prototypes | Outside the body, so no template reaches them. Closed two Rayman functions by hand |
 | 4 | Return tails shared with a later function | 49 of 622 accepted functions of Lame Duke and 56 of 1,539 of Rayman cannot be batched |

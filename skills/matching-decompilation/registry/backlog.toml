@@ -232,9 +232,9 @@ checked = "tests"
 risk = "Silence proves nothing, and one spelling in nine shows too"
 
 [[backlog]]
-id = "two-turns"
-what = "Try every single edit of a template once and join what helps before the population starts. About a quarter of the versions for the same solutions"
-source = "matchkit/search/sweep.py"
+id = "edits-that-change-the-program"
+what = "After the edits that keep the meaning try exchanged arguments, other names, constants, operators and casts, missing calls, and statements elsewhere, gone or under another condition. What only the original mentions comes first. 120 against 72 of 442 past fixes"
+source = "matchkit/search/wild.py"
 missing_in = ["mdk_recon", "rayman_recon"]
 checked = "tests"
 

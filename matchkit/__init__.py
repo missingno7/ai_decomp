@@ -2,7 +2,7 @@
 
     problem    the interface between the two halves below
     solve      one open function from body to result      search and compile together
-    search/    template, sweep, population, driver        no compiler, no file format
+    search/    climb, template, population, driver        no compiler, no file format
     unset      refuse versions that read unset locals     C text only
     x86/       alignment and score                        no project
     formats/   strict readers                             bytes in, records out

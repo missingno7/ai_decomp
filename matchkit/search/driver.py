@@ -12,6 +12,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 
+from .climb import Climb
 from .joint import Joint
 from .population import DEFAULT, Search
 from .sweep import Sweep
@@ -33,6 +34,7 @@ class Report:
     refused: list = field(default_factory=list)                        # no version with it compiled: [(choice, text, reason)]
     stall: str = ''                                                    # without a confirmed version: what none of them reached
     choices: dict = field(default_factory=dict)                        # {choice: [(text, best score or None, uses in exact versions)]}
+    rounds: list = field(default_factory=list)                         # of a climb: [(stage, score)]
 
     def __str__(self):
         low = self.best[0][0].score if self.best else None
@@ -220,17 +222,45 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
     return report
 
 
-def relay(factory, args, wide, narrow, minutes=5., share=.35, **k):
-    """First every single edit of a wide template, then a population on a narrow one, both from the body as it stands.
+def climb(factory, args, text, write, minutes=5., types=(), jobs=8, seed=1, keep=5):
+    """Climb from this text, see climb.py. A Report without what a template would say about its choices."""
+    here, report, t0, results = factory(*args), Report(), time.time(), {}
+    workers = _Here(here) if jobs == 1 else _Pool(jobs, factory, args)
 
-    They solve different functions. On 280 past fixes of one project that no rule here was made from, 60 s each, the sweep solved 55, all of
-    them within 20 s, and the population 51, 62 between them. On 129 others the relay and the population alone solved 23 each, the relay with
-    half the versions. The Report is that of the turn that came further."""
-    k = {'first': True, 'start': True, 'patience': 4000, **k}
-    one = run(factory, args, wide, minutes*share, **{**k, 'starts': 1})
-    if one.exact or one.finished == 'number of versions':
+    def seen(rows):
+        report.versions += len(rows)
+        report.failed += sum(r is None for _, r in rows)
+        for t, r in rows:
+            if r and (r.key not in results or (r.score, len(t)) < (results[r.key][0].score, len(results[r.key][2]))):
+                results[r.key] = (r, None, t)
+        low = min((r.score for _, r in rows if r), default=None)
+        if low is not None and (not report.curve or low < report.curve[-1][1]):
+            report.curve.append((report.versions, low))
+    try:
+        C = Climb(here, workers.submit, text, write, minutes*60, types, jobs, seed, seen)
+        found = C.run()
+    finally:
+        if jobs > 1:
+            workers.close()
+    if found:
+        report.exact = [(found, None)]
+    report.finished = 'first confirmed version' if found else 'time' if C.left() <= 0 else 'nothing near helps'
+    report.objects, report.seconds, report.rounds = len(results), time.time()-t0, C.rounds
+    report.best = sorted(results.values(), key=lambda r: (r[0].score, len(r[2])))[:keep]
+    if report.best and not found:
+        report.stall = here.explain([t for *_, t in sorted(results.values(), key=lambda r: (r[0].score, len(r[2])))[:400]])
+    return report
+
+
+def relay(factory, args, text, write, minutes=5., share=.5, types=(), jobs=8, seed=1, **k):
+    """Climb from the text, then a population from the same text. They solve different functions, see climb.py.
+
+    write(text, full): the template of a text, such as auto.template. The Report is that of the turn that came further."""
+    one = climb(factory, args, text, lambda t: write(t, True), minutes*share, types, jobs, seed)
+    if one.exact:
         return one
-    two = run(factory, args, narrow, minutes-one.seconds/60, **{**k, 'starts': 99, 'settings': {**(k.get('settings') or {}), 'sweep': False}})
+    two = run(factory, args, write(text, False), minutes-one.seconds/60, jobs, seed, first=True, start=True, patience=4000, starts=99,
+              settings={'sweep': False}, **k)
     better = two if two.exact or not one.best or two.best and two.best[0][0].score < one.best[0][0].score else one
     better.versions, better.seconds = one.versions+two.versions, one.seconds+two.seconds
     return better

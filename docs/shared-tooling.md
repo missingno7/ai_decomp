@@ -81,7 +81,7 @@ Cut along these lines. Each has at least two real users today.
 matchkit/
   problem.py   evaluate, confirm: all that search and compile know of each other
   solve.py     one open function from its body to a result          uses search and compile, Watcom only
-  search/      template, sweep, population, driver, auto            no compiler, no format
+  search/      auto writes templates, wild edits, climb, population no compiler, no format
   unset.py     refuses versions that read unset locals              C text
   x86/         align, score, facts. Planned: unset-read scan of the original
   formats/     omf, coff, pe. Planned: le, mz (one per dialect)     bytes in, records out, strict
