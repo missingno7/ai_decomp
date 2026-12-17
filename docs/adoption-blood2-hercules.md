@@ -35,6 +35,11 @@ and both solved functions are among them.
 `cm_MoveObject` says `3000.0f` where the image has 2000.0, and `MoveObject` in both images says `0.001` where it has `0.001f`.
 With the corrected text all three score 0.
 
+**In the project's gate.** `promote.py` accepted `RunClientApp` and the three constants on 2026-12-17, with no loss in any of
+the eight images (published in the worktree, not committed). It passes with the wrong constants too, so it does not confirm them.
+It refuses `con_WordFill`: every new `__asm` needs a reviewed record in `recon/syntax_evidence.json`. Plan for that record
+before searching a function that needs assembly.
+
 ## Where the projects stand
 
 | | Blood II | Hercules |
