@@ -26,12 +26,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..formats import omf
-from ..problem import Problem, Result
 from ..unset import unset
-from ..x86.code import Code, filler_after, is_filler, literal, same_reference, trim, wrong_references
-from ..x86.score import differing_bytes, score, stall
+from ..x86.code import Code, filler_after, is_filler, literal, same_reference, trim
+from .compared import Compared
+from .source import blank, functions, sections
 
-SECTION = re.compile(r'(?m)^@@ (\w+)[ \t]*\n')
 COPY = re.compile(r'_?zv(\d{5})_(\d+)_?')
 
 
@@ -77,52 +76,6 @@ class Compiler:
             return (obj.read_bytes() if r.returncode == 0 and obj.exists() else None), log
         finally:
             shutil.rmtree(work, ignore_errors=True)
-
-
-# ---------------------------------------------------------------- source text
-def blank(text):
-    """Comments, strings and preprocessor lines replaced by spaces of the same length."""
-    return re.sub(r'(?sm)/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|^[ \t]*#(?:\\\n|[^\n])*',
-                  lambda m: re.sub(r'[^\n]', ' ', m[0]), text)
-
-
-KR = re.compile(r'\s*(?:[A-Za-z_]\w*[\s*]+)*[A-Za-z_]\w*\s*\([\w\s,]*\)\s*[A-Za-z_][^(){}=]*$')
-
-
-def functions(text):
-    """{name: (start of the header, the opening brace, end)} of the definitions in a C file."""
-    t, out, depth, start, body, name = blank(text), {}, 0, 0, None, None
-    for i, c in enumerate(t):
-        if c == '{':
-            if not depth:
-                head = t[start:i]
-                m = re.search(r'\b([A-Za-z_]\w*)\s*\(', head)
-                plain = m and '=' not in head and not re.search(r'\b(?:struct|union|enum)\s*\w*\s*$', head)
-                body, name = (i, m[1]) if plain else (None, None)
-            depth += 1
-        elif c == '}':
-            depth -= 1
-            if not depth and body is not None:
-                out[name] = (start+len(t[start:body])-len(t[start:body].lstrip()), body, i+1)
-                start = i+1
-        elif c == ';' and not depth and not KR.match(t[start:i]):      # not inside a K&R parameter list
-            start = i+1
-    return out
-
-
-def sections(text, names):
-    """{function: text}. A version without @@ lines is the body of the only function."""
-    parts = SECTION.split(text)
-    if len(parts) == 1:
-        if len(names) != 1:
-            raise ValueError('a version for several functions needs @@ lines')
-        return {names[0]: text}
-    if parts[0].strip():
-        raise ValueError('text before the first @@ line')
-    got = dict(zip(parts[1::2], parts[2::2]))
-    if sorted(got) != sorted(names) or len(parts) != 2*len(names)+1:
-        raise ValueError(f'the @@ lines name {sorted(got)}, expected {sorted(names)}')
-    return got
 
 
 # ---------------------------------------------------------------- compiled code
@@ -201,7 +154,7 @@ class Object:
 
 
 # ---------------------------------------------------------------- the problem
-class Functions(Problem):
+class Functions(Compared):
     """One or more functions of a C file, and the code they should have.
 
     target: {function: Code}, without the filler that follows the function. A function of `names` that is not in it is
@@ -361,30 +314,9 @@ class Functions(Problem):
         spot = self.real.find(name)
         return self.real.public.get(spot, name)
 
-    def evaluate(self, texts):
-        out, live = {}, []
-        for t in texts:
-            parts = sections(t, self.names)
-            if all(unset(p[blank(p).find('{'):], self.words) <= self.allowed for p in parts.values()):
-                live.append(t)
-        for i, got in self.batch(live).items():
-            total, n = 0., 0
-            for name, want in self.target.items():
-                total += score(want.data, got[name].data, wrong_references(want, got[name]), self.frame, self.fit)
-                n += differing_bytes(want.data, got[name].data)
-            out[live[i]] = Result(total, tuple(got[name].key for name in self.names), n)
-        return out
-
-    def explain(self, texts):
-        got = self.batch(list(texts))
-        out = []
-        for name, want in self.target.items():
-            codes = [got[i][name] for i in sorted(got)]
-            out.append(f'{name}: '+stall(want.data, [c.data for c in codes], self.frame))
-            equal = [dict(c.refs) for c in codes if c.data == want.data]
-            refs = {k: v for k, v in want.refs if equal and not any(k in r and same_reference(v, r[k]) for r in equal)}
-            out += [f'  +{k:04x} no version refers to {v}' for k, v in list(refs.items())[:8]]
-        return '\n'.join(out)
+    def refused(self, parts):
+        """A version that reads a local before it is set."""
+        return not all(unset(p[blank(p).find('{'):], self.words) <= self.allowed for p in parts.values())
 
     # ------------------------------------------------------------ the real file
     @staticmethod

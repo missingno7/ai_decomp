@@ -345,6 +345,19 @@ class Driver(unittest.TestCase):
         self.assertEqual(min(r.starts), r.curve[-1][1])
         self.assertIn('best score of each start', str(r))
 
+    def test_the_best_versions_are_measured_without_shortcuts(self):
+        """The fast layout never shows 0, the real file does."""
+        class Fast(Planted):
+            def evaluate(self, texts):
+                return {t: Result(r.score+1, r.key) for t, r in super().evaluate(texts).items()}
+
+            def settle(self, texts):
+                return super().evaluate(texts)
+        r = driver.run(Fast, (), PLANTED, jobs=1, first=True, versions=20000)
+        self.assertEqual(r.best[0][0].score, 1)
+        self.assertEqual([planted_score(t) for t, _ in r.exact], [0]*len(r.exact))
+        self.assertTrue(r.exact)
+
     def test_unknown_setting(self):
         with self.assertRaises(ValueError):
             driver.run(Small, (), '[[a~~b]]', jobs=1, settings=dict(gird='4x4'))

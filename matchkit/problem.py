@@ -16,6 +16,10 @@ class Problem:
         """{text: Result}. A version that does not compile or is refused is left out."""
         raise NotImplementedError
 
+    def settle(self, texts):
+        """{text: Result} of the same versions without any shortcut that evaluate takes. The search asks for its best ones."""
+        return {}
+
     def explain(self, texts):
         """What none of these versions reached, for whoever writes the next template. The best version comes first."""
         return ''

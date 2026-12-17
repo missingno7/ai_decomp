@@ -144,6 +144,7 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
                 low = min((r.score for r, *_ in results.values()), default=None)
                 if low is not None and (not report.curve or low < report.curve[-1][1]):
                     report.curve.append((report.versions, low))
+                    _settle(here, [min(results.values(), key=lambda r: (r[0].score, len(r[2])))], hits)
             if first and report.exact:
                 report.finished = 'first confirmed version'
             elif versions and report.versions >= versions:
@@ -162,6 +163,7 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
             workers.close()
     if fresh[1] is not None:
         report.starts.append(fresh[1])
+    _settle(here, sorted(results.values(), key=lambda r: (r[0].score, len(r[2])))[:2*keep], hits)
     known = {t for t, *_ in report.exact} | {t for t, _ in report.rejected}
     for t in sorted(hits, key=lambda t: (t.count('\n'), len(t))):
         if len(known) >= keep:
@@ -178,6 +180,12 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
     report.choices = {c: [(T.text[c][k], lowest[c][k], sum(c in u and g[c] == k for g, u in used)) for k in range(n)]
                       for c, n in T.size.items()}
     return report
+
+
+def _settle(problem, rows, hits):
+    """A fast layout can show a difference that the real file does not have."""
+    got = problem.settle([t for r, _, t in rows if r.score])
+    hits.update({t: g for _, g, t in rows if t in got and not got[t].score})
 
 
 def _confirm(problem, text, genome, report):
