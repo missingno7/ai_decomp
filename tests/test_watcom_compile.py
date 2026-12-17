@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 try:
     from matchkit.compile import watcom as W
-    from matchkit.formats.omf import Segment
+    from matchkit.x86 import code as C
     from matchkit.search import driver
 except ImportError:                                                    # capstone is not installed
     W = None
@@ -103,19 +103,18 @@ class Text(unittest.TestCase):
         for code, filler in (('90', True), ('8bc0', True), ('8d4000', True), ('8d8000000000', True), ('0000', True),
                              ('8bc1', False), ('8d4001', False), ('c3', False), ('40', False)):
             with self.subTest(code):
-                self.assertEqual(W.is_filler(bytes.fromhex(code)), filler)
-        self.assertEqual(W.trim(b'\xc3\x8b\xc0', 1), b'\xc3')
-        self.assertEqual(W.trim(b'\xc3\x8b\xc1', 1), b'\xc3\x8b\xc1')
+                self.assertEqual(C.is_filler(bytes.fromhex(code)), filler)
+        self.assertEqual(C.trim(b'\xc3\x8b\xc0', 1), b'\xc3')
+        self.assertEqual(C.trim(b'\xc3\x8b\xc1', 1), b'\xc3\x8b\xc1')
 
     def test_constants_by_use(self):
         data = b'Jump\0Begin\0'+bytes.fromhex('0000803f')+b'\0\0\0\0'
-        seg = Segment('CONST', 'DATA', 4, 2, len(data), True, None, bytearray(data), bytearray(len(data)))
-        self.assertEqual(W.constant(b'\x00\xb8', seg, 0), b'Jump\0')                  # mov eax, offset
-        self.assertEqual(W.constant(b'\xd8\x0d', seg, 11), bytes.fromhex('0000803f'))  # fmul dword ptr
-        self.assertEqual(W.constant(b'\xdc\x0d', seg, 11), bytes.fromhex('0000803f00000000'))
-        self.assertIsNone(W.constant(b'\xdc\x0d', seg, 14))                            # runs out of the segment
-        self.assertIsNone(W.constant(b'\x00\xa1', seg, 11))                            # an integer load of unknown data
-        self.assertEqual(W.constant(b'\x00\x68', seg, 4), b'\0')                      # push offset ""
+        self.assertEqual(C.literal(b'\x00\xb8', data, 0), b'Jump\0')                  # mov eax, offset
+        self.assertEqual(C.literal(b'\xd8\x0d', data, 11), bytes.fromhex('0000803f'))  # fmul dword ptr
+        self.assertEqual(C.literal(b'\xdc\x0d', data, 11), bytes.fromhex('0000803f00000000'))
+        self.assertIsNone(C.literal(b'\xdc\x0d', data, 14))                            # runs out of the segment
+        self.assertIsNone(C.literal(b'\x00\xa1', data, 11))                            # an integer load of unknown data
+        self.assertEqual(C.literal(b'\x00\x68', data, 4), b'\0')                      # push offset ""
 
 
 @unittest.skipUnless(W and Path(EXE).is_file(), 'needs a Watcom compiler, see MATCHKIT_WCC386')
@@ -191,6 +190,8 @@ class Compiled(unittest.TestCase):
     def test_without_the_right_alternative_nothing_is_found(self):
         r = driver.run(W.Functions, (self.cc, SOURCE, ['target'], self.p.target), BODY.replace('~~last * g2~~g2 + last', ''), jobs=1, minutes=3)
         self.assertEqual((r.exact, r.finished), ([], 'every version in reach has been tried'))
+        self.assertIn('target: ', r.stall)
+        self.assertIn(r.stall, str(r))
         self.assertGreater(r.best[0][0].score, 0)
 
     def test_two_functions_at_once(self):
@@ -209,6 +210,23 @@ class Compiled(unittest.TestCase):
         self.assertIsNone(self.problem('helper', free=['target', 'neighbour', 'old']).confirm(text))
         with self.assertRaises(ValueError):
             self.problem('helper', free=['tarket'])
+
+    def test_a_target_that_knows_addresses(self):
+        want, at = self.p.target['target'], {'g1': 0x1000, 'g2': 0x1010, 'helper': 0x200, 'use': 0x300}
+        refs = tuple((k, ('at', at[v[1].strip('_')]+v[2]) if v[0] == 'symbol' and v[1].strip('_') in at else v) for k, v in want.refs)
+        self.assertNotEqual(refs, want.refs)
+        target = {'target': C.Code(want.data, refs)}
+        for places, right in ((at, True), ({**at, 'g2': 0x1014}, False), ({}, False)):
+            p = W.Functions(self.cc, SOURCE, ['target'], target, places=places)
+            self.assertEqual((self.score(self.right, p) == 0, p.confirm(self.right) is None), (right, right))
+
+    def test_what_may_follow_in_place(self):
+        ends = W.Functions.ends
+        for rest, refs, right in ((b'', (), True), (b'\x8b\xc0', (), True), (b'\x8d\x80'+bytes(4), (), True),
+                                  (bytes(8), (1, 5), True), (b'\x90'+bytes(8)+b'\0', (2, 6), True),
+                                  (b'\x40\xc3', (), False), (bytes(4)+b'\x40\xc3', (1,), False), (b'\xe8'+bytes(4)+b'\xc3', (2,), False)):
+            with self.subTest(rest):
+                self.assertEqual(ends(C.Code(b'\xc3'+rest, tuple((k, ('inside', 0)) for k in refs)), 1), right)
 
     def test_pinned_compiler(self):
         with self.assertRaises(ValueError):

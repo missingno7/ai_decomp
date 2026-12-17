@@ -54,6 +54,29 @@ class Ebp(unittest.TestCase):
 
 
 @unittest.skipUnless(X, 'needs capstone')
+class Stall(unittest.TestCase):
+    WANT = '8b4810 8945f0 31d2 c3'                                     # mov ecx,[eax+10h]; mov [ebp-10h],eax; xor edx,edx
+
+    def verdict(self, *versions):
+        return X.stall(h(self.WANT), [h(v) for v in versions]).split(':')[0]
+
+    def test_levels(self):
+        self.assertEqual(X.reached(h(self.WANT), h(self.WANT)), [3, 3, 3, 3])
+        self.assertEqual(X.reached(h(self.WANT), h('8b5810 8945ec c3')), [1, 2, 0, 3])
+
+    def test_verdicts(self):
+        self.assertEqual(self.verdict('8b4810 8945f0 c3', '8945f0 8b4810 c3'), 'missing-alternative')
+        self.assertEqual(self.verdict('8b5810 8945f0 31d2 c3', '8b5810 8945ec 31d2 c3'), 'allocation')
+        self.assertEqual(self.verdict('8b5810 8945f0 31d2 c3', '8b4810 8945ec 31d2 c3'), 'coupled')
+
+    def test_names_the_instruction(self):
+        text = X.stall(h(self.WANT), [h('8b4810 8945ec c3')])
+        self.assertIn('+0006 never    xor edx, edx', text)
+        self.assertIn('home 0x10', text)
+        self.assertNotIn('+0000', text)
+
+
+@unittest.skipUnless(X, 'needs capstone')
 class Esp(unittest.TestCase):
     def homes(self, code):
         return [(i.homes, i.operands) for i in X.decode(h(code), 'esp') if 'slot' in i.operands or 'arg' in i.operands]

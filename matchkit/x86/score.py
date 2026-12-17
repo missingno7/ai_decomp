@@ -177,6 +177,52 @@ def grade(want, got, frame='ebp'):
     return cost+MERGED*shared(homes), out_of_order(homes)
 
 
+LEVELS = 'never', 'register', 'home', 'seen'                         # how near a version came to an original instruction
+
+
+def reached(want, got, frame='ebp'):
+    """[index in LEVELS] for each instruction of want: no such instruction in its place, then registers, homes and bytes right."""
+    a, b = decode(want, frame), decode(got, frame)
+    out = [0]*len(a)
+    matcher = difflib.SequenceMatcher(None, [(p.name, p.shape) for p in a], [(q.name, q.shape) for q in b], autojunk=False)
+    for i, j, n in matcher.get_matching_blocks():
+        for p in range(n):
+            x, y = a[i+p], b[j+p]
+            out[i+p] = 1 if x.operands != y.operands else 2 if x.homes != y.homes or not x.homes and x.raw != y.raw else 3
+    return out
+
+
+def stall(want, versions, frame='ebp', lines=40):
+    """What no version produced. versions: the code of many of them, the best first.
+
+    Verdict `missing-alternative`: an instruction never appeared, so more versions of this template cannot help there.
+    `allocation`: every instruction appeared, some only with another register or stack home. `coupled`: each appeared as in the
+    original, never all at once. Branches count by name only, and an instruction may have appeared for another reason."""
+    code, best = decode(want, frame), [0]*len(decode(want, frame))
+    for v in versions:
+        best = [max(x, y) for x, y in zip(best, reached(want, v, frame))]
+    top = reached(want, versions[0], frame) if versions else best
+    count = [best.count(k) for k in range(4)]
+    verdict = 'missing-alternative' if count[0] else 'allocation' if count[1] or count[2] else 'coupled'
+    out = [f'{verdict}: of {len(code)} instructions {count[0]} never appeared, {count[1]} only with another register, '
+           f'{count[2]} only at another stack home. The best version has {top.count(3)} right, {len(versions)} versions compared']
+    at, shown = 0, 0
+    last = -1
+    for k, (i, level) in enumerate(zip(code, best)):
+        if level < 3:
+            shown += 1
+            if shown <= lines:
+                if last >= 0 and last != k-1:
+                    out.append('   ...')
+                homes = ' home '+', '.join(f'{h:#x}' for h in i.homes) if i.homes else ''
+                out.append(f'  +{at:04x} {LEVELS[level]:8} {i.name} {i.operands}{homes}')
+            last = k
+        at += i.size
+    if shown > lines:
+        out.append(f'   and {shown-lines} more')
+    return '\n'.join(out)
+
+
 def differing_bytes(want, got):
     return sum(x != y for x, y in zip(want, got))+abs(len(want)-len(got))
 

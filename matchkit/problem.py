@@ -16,6 +16,10 @@ class Problem:
         """{text: Result}. A version that does not compile or is refused is left out."""
         raise NotImplementedError
 
+    def explain(self, texts):
+        """What none of these versions reached, for whoever writes the next template. The best version comes first."""
+        return ''
+
     def confirm(self, text):
         """None when the version holds in the real source file with every neighbour unchanged, else the reason."""
         raise NotImplementedError

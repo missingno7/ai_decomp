@@ -6,6 +6,9 @@
     [[name?a~~b]]      follows the choice `name`: the same alternative number, so a declaration and its uses go together
     <<                 on lines of their own around plain declarations: their order is sampled too
     >>
+    <<;                the same around assignments. One per line, deeper indented lines belong to it. One that mentions the
+    >>                 variable of an earlier one, or sets what an earlier one mentions, stays behind it. Only names are seen:
+                       calls and stores through pointers are for the author to keep out
 
 A version is a genome: {choice: number, (block, declared name): sort key}. Sort keys stay when a choice adds or removes a
 name, so a change of structure does not scramble the order of the others.
@@ -22,7 +25,7 @@ DECLARATION = re.compile(r'((?:const |unsigned |signed )*(?:struct\s*\w*\s*\{.*\
 
 def parse(text, i=0, depth=0):
     """A sequence of strings and choices (name, kind, [sequence])."""
-    seq, buf, alts, index = [], '', [], 0                              # index: open [ of C code, so x[y[i]] does not end a choice
+    start, seq, buf, alts, index = i, [], '', [], 0                              # index: open [ of C code, so x[y[i]] does not end a choice
     while i < len(text):
         if text.startswith('[[', i):
             seq.append(buf)
@@ -44,7 +47,8 @@ def parse(text, i=0, depth=0):
             buf += text[i]
             i += 1
     if depth:
-        raise ValueError('a choice [[ is not closed')
+        line = text.count('\n', 0, start)
+        raise ValueError(f'a choice [[ is not closed, line {line+1}: {text.split(chr(10))[line].strip()[:80]}')
     return seq+[buf], i
 
 
@@ -84,19 +88,47 @@ def items(block):
     return out
 
 
+@lru_cache(maxsize=None)
+def statements(block):
+    """[(text, name, {numbers of the statements it has to follow})] of the assignments in one block."""
+    texts, margin = [], None
+    for line in block.split('\n'):
+        if not line.strip():
+            continue
+        depth = len(line)-len(line.lstrip())
+        if margin is None or depth <= margin:
+            margin = depth
+            texts.append(line+'\n')
+        else:
+            texts[-1] += line+'\n'
+    out, seen = [], []
+    for text in texts:
+        m = re.match(r'\s*([A-Za-z_]\w*)\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)', text)
+        if not m or not text.rstrip().endswith(';'):
+            raise ValueError('not an assignment to a variable: '+text.strip())
+        words = set(re.findall(r'[A-Za-z_]\w*', text))
+        after = {i for i, (name, old) in enumerate(seen) if name in words or m[1] in old}
+        out.append((text, m[1]+'='*sum(name == m[1] for name, _ in seen), after))
+        seen.append((m[1], words))
+    return out
+
+
 class Template:
     """size: {choice: number of alternatives}. text: {choice: [short text of each alternative]}."""
 
     def __init__(self, text):
         text = text.replace('\r\n', '\n')
-        if re.search(r'(?m)(?:\]\]|~~|\|\||[=?])[ \t]*<<[ \t]*$', text):
+        if re.search(r'(?m)(?:\]\]|~~|\|\||[=?])[ \t]*<<;?[ \t]*$', text):
             raise ValueError('<< must stand on its own line')
+        if '[[[' in text:
+            line = next(x for x in text.split('\n') if '[[[' in x)
+            raise ValueError(f'write x[ [[a~~b]] ] with a space, not [[[: {line.strip()[:80]}')
         blocks = [0]
 
         def mark(m):
             blocks[0] += 1
-            return f'<<{blocks[0]}\n'
-        marked = re.sub(r'(?m)^[ \t]*<<[ \t]*\n', mark, text.strip()+'\n')
+            return f'<<{blocks[0]}{m[1]}\n'
+        marked = re.sub(r'(?m)^[ \t]*<<(;?)[ \t]*\n', mark, text.strip()+'\n')
         self.seq = number(parse(marked)[0], [0])
         self.size, self.text, followers = {}, {}, []
 
@@ -137,7 +169,9 @@ class Template:
             return ''.join(out)
 
         def ordered(m):
-            declared, block, near = items(m[2]), m[1], {}
+            if m[2]:
+                return moved(m[1], statements(m[3]))
+            declared, block, near = items(m[3]), m[1], {}
             for kind, _, name in declared:
                 if (block, name) not in g:
                     other = [g[k] for k in g if isinstance(k, tuple) and k[1] == name]
@@ -153,5 +187,15 @@ class Template:
                 else:
                     rows.append((kind, [declarator]))
             return ''.join(f'    {kind} {", ".join(ds)};\n' for kind, ds in rows)
-        text = re.sub(r'(?ms)^<<(\d+)\n(.*?)^[ \t]*>>[ \t]*\n', ordered, render(self.seq)).rstrip('\n')
+
+        def moved(block, rows):
+            for _, name, _ in rows:
+                g.setdefault((block, name), rng.random())
+            left, out = dict(enumerate(rows)), []
+            while left:                                                # the lowest key among those that may come now
+                i = min((i for i, r in left.items() if not r[2] & left.keys()), key=lambda i: (g[block, left[i][1]], i))
+                out.append(left.pop(i))
+            blocks.append([(block, name) for _, name, _ in out])
+            return ''.join(text for text, _, _ in out)
+        text = re.sub(r'(?ms)^<<(\d+)(;?)\n(.*?)^[ \t]*>>[ \t]*\n', ordered, render(self.seq)).rstrip('\n')
         return text, used, blocks

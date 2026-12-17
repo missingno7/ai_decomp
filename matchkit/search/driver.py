@@ -26,7 +26,9 @@ class Report:
     best: list = field(default_factory=list)                           # [(Result, genome, text)]
     exact: list = field(default_factory=list)                          # confirmed [(text, genome)]
     rejected: list = field(default_factory=list)                       # exact for the search, refused by confirm: [(text, reason)]
+    starts: list = field(default_factory=list)                         # best score of each population
     curve: list = field(default_factory=list)                          # [(versions, best score)]
+    stall: str = ''                                                    # without a confirmed version: what none of them reached
     choices: dict = field(default_factory=dict)                        # {choice: [(text, best score or None, uses in exact versions)]}
 
     def __str__(self):
@@ -34,6 +36,8 @@ class Report:
         out = [f'{self.versions} versions in {self.seconds:.0f} s, {self.objects} distinct results, {self.failed} not compiled or refused. '
                f'Best score {low}. {len(self.exact)} confirmed, {len(self.rejected)} rejected. Ended: {self.finished}',
                'progress '+' '.join(f'{n}:{s:.4g}' for n, s in self.curve[-12:])]
+        if len(self.starts) > 1:
+            out.append('best score of each start '+' '.join(f'{s:.4g}' for s in self.starts if s is not None))
         for why, n in collections.Counter(r for _, r in self.rejected).most_common(3):
             out.append(f'rejected {n} times: {why}')
         for name, rows in self.choices.items():
@@ -42,7 +46,7 @@ class Report:
             else:
                 known = sorted((r for r in rows if r[1] is not None), key=lambda r: r[1])
                 out.append(f'{name}: '+' | '.join(f'{s:.4g} {t or "(empty)"}' for t, s, _ in known))
-        return '\n'.join(out)
+        return '\n'.join(out+([self.stall] if self.stall else []))
 
 
 _PROBLEM = None
@@ -85,10 +89,12 @@ class _Pool:
             pass
 
 
-def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, first=False, settings=None, keep=30):
+def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, first=False, settings=None, keep=30, patience=40000, starts=1):
     """factory(*args) makes the Problem. jobs=1 runs in this process and gives the same result every time.
 
-    first: stop at the first confirmed version. versions: stop after this many, for comparisons."""
+    first: stop at the first confirmed version. versions: stop after this many, for comparisons.
+    patience: stop after this many versions without a better score, or start again with the next seed. None: never.
+    starts: populations to try one after the other. The same best score from each is a stronger sign of a missing alternative."""
     unknown = set(settings or ())-set(DEFAULT)
     if unknown:
         raise ValueError(f'unknown settings {sorted(unknown)}')
@@ -96,6 +102,7 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
     S, here = Search(T, seed, **(settings or {})), factory(*args)
     report, t0, pending, results, hits = Report(), time.time(), [], {}, {}
     lowest = {c: [None]*n for c, n in T.size.items()}
+    fresh = [0, None]                                                  # this population: versions at its last gain, its best score
     workers = _Here(here) if jobs == 1 else _Pool(jobs, factory, args)
     flight, dry = 1 if jobs == 1 else jobs+2, False
     try:
@@ -104,7 +111,7 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
                 batch = S.ask(here.step)
                 dry = not batch
                 if batch:
-                    pending.append((batch, workers.submit([t for *_, t in batch])))
+                    pending.append((batch, workers.submit([t for *_, t in batch]), S))
             if not pending:
                 report.finished = 'every version in reach has been tried'
                 break
@@ -116,7 +123,11 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
                 batch = p[0]
                 report.versions += len(batch)
                 report.failed += sum(t not in got for *_, t in batch)
-                S.tell([(i, g, got[t].score) for i, g, t in batch if t in got])
+                if p[2] is S:
+                    S.tell([(i, g, got[t].score) for i, g, t in batch if t in got])
+                    low = min((got[t].score for *_, t in batch if t in got), default=None)
+                    if low is not None and (fresh[1] is None or low < fresh[1]):
+                        fresh = [report.versions, low]
                 for _, g, t in batch:
                     r = got.get(t)
                     if r is None:
@@ -137,11 +148,20 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
                 report.finished = 'first confirmed version'
             elif versions and report.versions >= versions:
                 report.finished = 'number of versions'
+            elif patience and not report.exact and report.versions-fresh[0] >= patience:
+                report.starts.append(fresh[1])
+                if len(report.starts) == starts:
+                    report.finished = f'no better score in {patience} versions'
+                    fresh[1] = None
+                else:                                                  # results of the old population still count, but not here
+                    S, fresh = Search(T, seed+len(report.starts), **(settings or {})), [report.versions, None]
             elif time.time()-t0 >= minutes*60:
                 report.finished = 'time'
     finally:
         if jobs > 1:
             workers.close()
+    if fresh[1] is not None:
+        report.starts.append(fresh[1])
     known = {t for t, *_ in report.exact} | {t for t, _ in report.rejected}
     for t in sorted(hits, key=lambda t: (t.count('\n'), len(t))):
         if len(known) >= keep:
@@ -150,7 +170,10 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
             known.add(t)
             _confirm(here, t, hits[t], report)
     report.objects, report.seconds = len(results), time.time()-t0
-    report.best = sorted(results.values(), key=lambda r: (r[0].score, len(r[2])))[:5]
+    ranked = sorted(results.values(), key=lambda r: (r[0].score, len(r[2])))
+    report.best = ranked[:5]
+    if ranked and not report.exact:
+        report.stall = here.explain([t for *_, t in ranked[:400]])
     used = [(g, T.express(dict(g), S.rng)[1]) for _, g in report.exact]
     report.choices = {c: [(T.text[c][k], lowest[c][k], sum(c in u and g[c] == k for g, u in used)) for k in range(n)]
                       for c, n in T.size.items()}

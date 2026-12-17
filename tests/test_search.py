@@ -61,6 +61,28 @@ class Parsing(unittest.TestCase):
             with self.subTest(text), self.assertRaises(ValueError):
                 template.Template(text)
 
+    def test_an_open_choice_is_named(self):
+        with self.assertRaisesRegex(ValueError, 'line 2: b = '):
+            template.Template('a;\nb = [[1~~2;\n')
+        with self.assertRaisesRegex(ValueError, r'with a space.*b = t'):
+            template.Template('a;\nb = t[[[1~~2]]];\n')
+
+    def test_statements(self):
+        rows = template.statements('    a = p.x;\n    b = a +\n        c;\n    c = 1;\n    a += 2;\n    d <<= 3;\n')
+        self.assertEqual([(name, after) for _, name, after in rows], [('a', set()), ('b', {0}), ('c', {1}), ('a=', {0, 1}), ('d', set())])
+        for bad in ('    f(a);\n', '    if (a == 1) b = 2;\n', '    a == 1;\n', '    a[1] = 2;\n', '    a = 1\n'):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                template.statements(bad)
+
+    def test_every_legal_order_of_statements_and_no_other(self):
+        S = population.Search(template.Template('{\n<<;\n    a = p;\n    b = a;\n    c = q;\n    a += 2;\n>>\n}'), 1)
+        found = set()
+        for _ in range(60):
+            rows = S.ask(20)
+            found |= {''.join(re.findall(r'(\w) \+?=', t)) for *_, t in rows}
+            S.tell([(i, g, 1.) for i, g, _ in rows])
+        self.assertEqual(found, {'caba', 'acba', 'abca', 'abac'})
+
     def test_declarations(self):
         names = template.items('    struct { int u, v; } w;\n    int (*f)(int, int), n[2];\n    float m[2] = { 1, 2 };\n')
         self.assertEqual([x[2] for x in names], ['w', 'f', 'n', 'm'])
@@ -309,6 +331,20 @@ class Driver(unittest.TestCase):
         r = driver.run(Small, (), '[[a~~b]][[c~~d~~e]]', jobs=1)
         self.assertEqual((r.versions, r.finished), (6, 'every version in reach has been tried'))
 
+    def test_patience(self):
+        r = driver.run(Planted, (), PLANTED.replace('[[', '[[zzz~~', 1), jobs=1, patience=1500, versions=9000)
+        if not r.exact:
+            self.assertEqual(r.finished, 'no better score in 1500 versions')
+            self.assertLess(r.versions-r.curve[-1][0], 1600)
+        r = driver.run(Planted, (('all',),), PLANTED, jobs=1, patience=1500, versions=9000)
+        self.assertEqual(r.finished, 'no better score in 1500 versions')
+
+    def test_starts(self):
+        r = driver.run(Planted, (('all',),), PLANTED, jobs=1, patience=700, starts=3, versions=30000)
+        self.assertEqual((len(r.starts), r.finished), (3, 'no better score in 700 versions'))
+        self.assertEqual(min(r.starts), r.curve[-1][1])
+        self.assertIn('best score of each start', str(r))
+
     def test_unknown_setting(self):
         with self.assertRaises(ValueError):
             driver.run(Small, (), '[[a~~b]]', jobs=1, settings=dict(gird='4x4'))
@@ -344,6 +380,9 @@ BUGS = [
      'self.rng.sample(range(len(self.cells)), len(self.cells)//2)'),
     ('structure change scrambles the order', template, 'if (block, name) not in g:', 'if len(declared) % 2 or g.pop((block, name), None) is None:'),
     ('index brackets end a choice', template, "elif depth and not index and text.startswith(']]', i):", "elif depth and text.startswith(']]', i):"),
+    ('statements pass what they depend on', template, 'if not r[2] & left.keys()', 'if True'),
+    ('the order of statements is fixed', template, 'key=lambda i: (g[block, left[i][1]], i)', 'key=lambda i: i'),
+    ('patience is ignored', driver, 'report.versions-fresh[0] >= patience', 'False'),
     ('a follower may have another count', template, 'if self.size.get(name) != count:', 'if False:'),
     ('a refused version counts as confirmed', driver, 'if why is None:', 'if True:'),
     ('failed versions are not counted', driver, 'sum(t not in got for *_, t in batch)', '0'),

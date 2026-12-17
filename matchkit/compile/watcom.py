@@ -22,13 +22,14 @@ import re
 import shutil
 import subprocess
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from ..formats import omf
 from ..problem import Problem, Result
 from ..unset import unset
-from ..x86.score import decode, differing_bytes, score
+from ..x86.code import Code, filler_after, is_filler, literal, same_reference, trim, wrong_references
+from ..x86.score import differing_bytes, score, stall
 
 SECTION = re.compile(r'(?m)^@@ (\w+)[ \t]*\n')
 COPY = re.compile(r'_?zv(\d{5})_(\d+)_?')
@@ -125,44 +126,6 @@ def sections(text, names):
 
 
 # ---------------------------------------------------------------- compiled code
-@dataclass(frozen=True)
-class Code:
-    data: bytes                                                        # zeros in relocated fields
-    refs: tuple = ()                                                   # ((offset, what it refers to), ...)
-    unknown: tuple = field(default=(), compare=False)                  # offsets of references that could not be named
-
-    @property
-    def key(self):
-        return hashlib.sha1(self.data+repr(self.refs).encode()).digest()[:12]
-
-
-def is_filler(data):
-    """Whole instructions that do nothing, as Watcom puts between functions."""
-    for i in decode(data):
-        a = i.operands.replace(' ', '').split(',')
-        if not (i.name == 'nop' or i.name == 'mov' and len(a) == 2 and a[0] == a[1]
-                or i.name == 'lea' and len(a) == 2 and a[1] in (f'[{a[0]}]', f'[{a[0]}+0]', f'[{a[0]}+{a[0]}*0]')):
-            return not any(data)
-    return True
-
-
-def trim(data, size):
-    """Cut filler behind the expected size."""
-    while len(data) > size and not data[-1]:
-        data = data[:-1]
-    return data[:size] if size < len(data) <= size+15 and is_filler(data[size:]) else data
-
-
-def filler_after(data):
-    """Bytes of filler behind the last return or jump."""
-    at = end = 0
-    for i in decode(data):
-        at += i.size
-        if i.name in ('ret', 'retf', 'iretd', 'jmp'):
-            end = at
-    return len(data)-end if end and end < len(data) and is_filler(data[end:]) else 0
-
-
 class Object:
     """The functions of one compiled file with their references named independently of addresses."""
 
@@ -219,7 +182,8 @@ class Object:
         table = self.table(where, add, start)
         if table:
             return 'table', table
-        value = constant(self.mod.segments[si].data[max(0, f.off-2):f.off], self.mod.segments[where], add)
+        seg = self.mod.segments[where]
+        value = literal(bytes(self.mod.segments[si].data[max(0, f.off-2):f.off]), seg.data, add) if seg.name in ('CONST', 'CONST2') else None
         if value is None or any(x in self.fixups.get(where, {}) for x in range(add-3, add+len(value))):
             return None                                                # unnamed data, such as a static variable
         return 'constant', value
@@ -236,29 +200,6 @@ class Object:
         return tuple(out)
 
 
-def constant(before, seg, at):
-    """The constant at `at` as far as the instruction uses it, or None. before: the two bytes in front of the address.
-
-    What follows in the pool depends on the other functions, so it must not be compared."""
-    if seg.name not in ('CONST', 'CONST2') or not 0 <= at < len(seg.data) or len(before) < 2:
-        return None
-    width = {0xd8: 4, 0xd9: 4, 0xda: 4, 0xdb: 4, 0xdc: 8, 0xdd: 8, 0xde: 2, 0xdf: 2}.get(before[0])
-    if width and before[1] & 0xc7 == 5:                                # x87 with a plain address
-        return bytes(seg.data[at:at+width]) if at+width <= len(seg.data) else None
-    end = seg.data.find(0, at)
-    if end > at and all(c >= 32 or c in b'\t\n\r\x1b' for c in seg.data[at:end]):
-        return bytes(seg.data[at:end+1])
-    if end == at and (before[1] == 0x68 or 0xb8 <= before[1] <= 0xbf):  # push or mov of the address of ""
-        return b'\0'
-    return None
-
-
-def wrong_references(want, got):
-    """References that name something else. A reference that either side cannot name is not counted here: confirm has to."""
-    a, b = dict(want.refs), dict(got.refs)
-    return sum(a[k] != b[k] for k in a.keys() & b.keys())
-
-
 # ---------------------------------------------------------------- the problem
 class Functions(Problem):
     """One or more functions of a C file, and the code they should have.
@@ -266,18 +207,19 @@ class Functions(Problem):
     target: {function: Code}, without the filler that follows the function. A function of `names` that is not in it is
     edited too but not compared. That is wrong for a helper that has an accepted standalone copy, so list it.
     known: names of locals that may be read unset, because the original does it.
+    places: {name in the C source: address} when the target comes from an image, see x86.code.original.
     free: functions of the file that may change, because they do not match yet. Every other one is protected.
     """
     layouts = ('beside', 'instead')
 
-    def __init__(self, compiler, source, names, target, frame='ebp', fit='grade', known=(), free=()):
+    def __init__(self, compiler, source, names, target, frame='ebp', fit='grade', known=(), free=(), places=None):
         compiler.check()
         for n, code in target.items():
             if filler_after(code.data):
                 raise ValueError(f'the target of {n} ends with {filler_after(code.data)} bytes of filler, so nothing can equal it')
         if not target or set(target)-set(names):
             raise ValueError('target must name functions of `names`')
-        self.prepare(compiler, source.replace('\r\n', '\n'), names)
+        self.prepare(compiler, source.replace('\r\n', '\n'), names, places)
         self.target, self.frame, self.fit = target, frame, fit
         self.allowed |= set(known)
         self.free = set(free)
@@ -285,7 +227,8 @@ class Functions(Problem):
             raise ValueError(f'no definition of {sorted(self.free-set(functions(self.source)))}')
         self.calibrate()
 
-    def prepare(self, compiler, source, names):
+    def prepare(self, compiler, source, names, places=None):
+        self.places_of = places or {}
         self.compile, self.source, self.names, self.target = compiler, source, list(names), {}
         found = functions(self.source)
         missing = [n for n in self.names if n not in found]
@@ -325,7 +268,7 @@ class Functions(Problem):
 
     def agrees(self, copy, name):
         """The copy ends with its segment. The function in place may be followed by filler or the switch table of the next one."""
-        real = self.real.code(name)
+        real = self.code(self.real, name)
         n = len(real.data)
         data = trim(copy.data, n) if len(copy.data) > n else copy.data
         return data == real.data[:len(data)] and all(dict(copy.refs).get(k) == v for k, v in real.refs if k < len(data))
@@ -379,12 +322,26 @@ class Functions(Problem):
         def back(n):
             m = COPY.fullmatch(n)
             return self.symbol(self.names[int(m[2])]) if m else n
-        code = obj.code(f'zv{i:05d}_{self.names.index(name)}', back)
+        code = self.code(obj, f'zv{i:05d}_{self.names.index(name)}', back)
         want = self.target.get(name)
         if not want:
             return code
         data = trim(code.data, len(want.data))
         return Code(data, tuple(r for r in code.refs if r[0] < len(data)), tuple(o for o in code.unknown if o < len(data)))
+
+    def code(self, obj, name, rename=lambda n: n):
+        """Code of one function. Symbols with a known address are named by it."""
+        code = obj.code(name, rename)
+        if not code or not self.places_of:
+            return code
+
+        def place(ref):
+            if ref[0] != 'symbol':
+                return ref
+            bare = ref[1][1:] if ref[1].startswith('_') else ref[1].removesuffix('_')
+            at = self.places_of.get(ref[1], self.places_of.get(bare))  # library names need no change
+            return ref if at is None else ('at', at+(ref[2] if ref[2] < 1 << 31 else ref[2]-(1 << 32)))
+        return Code(code.data, tuple((k, place(v)) for k, v in code.refs), code.unknown)
 
     def symbol(self, name):
         spot = self.real.find(name)
@@ -404,7 +361,26 @@ class Functions(Problem):
             out[live[i]] = Result(total, tuple(got[name].key for name in self.names), n)
         return out
 
+    def explain(self, texts):
+        got = self.batch(list(texts))
+        out = []
+        for name, want in self.target.items():
+            codes = [got[i][name] for i in sorted(got)]
+            out.append(f'{name}: '+stall(want.data, [c.data for c in codes], self.frame))
+            equal = [dict(c.refs) for c in codes if c.data == want.data]
+            refs = {k: v for k, v in want.refs if equal and not any(k in r and same_reference(v, r[k]) for r in equal)}
+            out += [f'  +{k:04x} no version refers to {v}' for k, v in list(refs.items())[:8]]
+        return '\n'.join(out)
+
     # ------------------------------------------------------------ the real file
+    @staticmethod
+    def ends(code, n):
+        """Only filler and the switch table of the next function follow."""
+        fields = sorted(k for k in {k for k, _ in code.refs} | set(code.unknown) if k >= n)
+        first, last = (fields[0], fields[-1]+4) if fields else (len(code.data),)*2
+        gaps = code.data[n:first], code.data[last:]
+        return last-first == 4*len(fields) and all(len(g) <= 15 and is_filler(g) for g in gaps)
+
     def full(self, text):
         """The source file with this version in place."""
         parts, out, at = sections(text, self.names), [], 0
@@ -421,11 +397,16 @@ class Functions(Problem):
         if obj is None:
             return 'does not compile in place'
         for name, want in self.target.items():
-            got = obj.code(name)
-            data = trim(got.data, len(want.data)) if len(got.data) > len(want.data) else got.data
-            if not data.startswith(want.data):                         # a switch table of the next function may follow
+            got = self.code(obj, name)
+            n = len(want.data)
+            if got.data[:n] != want.data or not self.ends(got, n):
                 return f'{name} differs in place'
-            if any(dict(got.refs).get(k) != v for k, v in want.refs):
+            refs = dict(got.refs)
+            nameless = [k for k in got.unknown if k in dict(want.refs)]
+            if nameless:                                               # a static or "": not wrong, but not proved
+                return f'{name}: no name for the reference at {nameless[0]:#x}, check it with the project'
+            if any(k not in refs or not same_reference(v, refs[k]) for k, v in want.refs) or \
+                    {k for k in refs if k < n}-{k for k, _ in want.refs}:
                 return f'{name} refers to something else in place'
             if set(want.unknown) != {o for o in got.unknown if o < len(want.data)}:
                 return f'{name} has a reference that cannot be named'
