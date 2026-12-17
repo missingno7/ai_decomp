@@ -148,21 +148,21 @@ The generic part must not know a compiler, an object format or a project.
 ```text
 template text + facts ──► Template / Search      ask(n) ─► versions, tell(rows) ◄─ scores
                                │
-                 compile_many(versions) ─► {i: Result(code, references, errors)}     compiler adapter
+                 Problem.evaluate(versions) ─► {version: Result(score, key)}         matchkit/compile, x86
                                │
-                 Target.score(result) ─► instructions matched, pairings, size        architecture adapter
+                 Problem.confirm(version) ─► None or the reason                      real file, protected peers
                                │
-                 confirm(source) ─► strict result, peers gained and lost             project adapter
+                 the project's gate                                                  project
 ```
 
-- **Batching lives inside `compile_many`.** The engine must not see whether a batch holds renamed copies
+- **Batching lives inside `evaluate`.** The engine must not see whether a batch holds renamed copies
   (Watcom), separate files (VC5) or one file at a time.
 - **The batch adapter carries a parity test**: every accepted function of the unit must score 0 in a batch.
 - **Scores work on aligned instructions.** Differing bytes alone led two projects to wrong bodies.
 - **The result file is append-only JSON Lines** with seed, template hash, compiler hash and output hash.
 
-Start from MDK's `forms.py`, whose `Template`, `Search` and `Growing` already meet this. Add Rayman's flow
-validity and worker pool. Run `registry.py show template-search` for the pinned files.
+This is `matchkit/` now, taken from MDK's `forms.py` without its restarts with growing populations, which gave nothing there.
+Missing: Rayman's flow validity, the stall report and the result file.
 
 ## Open questions, and what would settle them
 

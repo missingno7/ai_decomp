@@ -37,14 +37,14 @@ control = "Corrupt a checksum, drop a fixup, rebind a call: each must fail"
 id = "omf-watcom"
 family = "format-reader"
 status = "recommended"
-what = "32-bit Watcom and TASM OMF reader: COMDAT, TASM LOC=5, rejects truncation and bad checksums"
+what = "Shared module: strict 32-bit Watcom and TASM OMF reader with COMDAT, TASM LOC=5, libraries"
 arch = ["x86-32"]
 format = ["omf"]
 compiler = ["watcom", "tasm"]
-refs = ["mdk_recon@f365f89:tools/omf.py"]
-tests = ["rayman_recon@4cbcc92:tests/test_tasm.py"]
-evidence = "Every MDK gate run. The LOC=5 tests live in Rayman, not in MDK"
-limits = "Callers must check `unsupported`. No Borland VIRDEF (ke4 tools/omf.py has it). Accepts LEDATA that overruns its segment, as do its five siblings"
+refs = ["matchkit/formats/omf.py", "mdk_recon@f365f89:tools/omf.py"]
+tests = ["tests/test_omf_reader.py", "rayman_recon@4cbcc92:tests/test_tasm.py"]
+evidence = "Reads the objects and libraries of Watcom 9.5, 10.6 and 11.0 (648 files, 247,000 modules) and refuses 24 files. The LOC=5 tests live in Rayman only"
+limits = "No Borland VIRDEF (ke4 tools/omf.py has it). Refuses CodeView type data that patches itself, location 6 and iterated data in Easy OMF. The project copies accept more: see backlog omf-comdat-numbers"
 control = "Truncate a record and expect rejection; run both LOC=5 widths"
 
 [[tools]]
@@ -535,15 +535,31 @@ control = "if/else inversion changes most sites, x++ to ++x none"
 id = "template-search"
 family = "search"
 status = "recommended"
-what = "Searches a source template written by a person or model: marked alternatives, dependent choices, free declaration blocks. Ask/tell engine without a compiler inside"
+what = "Shared module: searches a source template written by a person or model, with marked alternatives, dependent choices and free declaration blocks. The engine knows no compiler; a project or matchkit/compile supplies one"
 language = ["c"]
 arch = ["x86-32"]
-refs = ["mdk_recon@f365f89:tools/forms.py"]
-tests = ["mdk_recon@f365f89:tools/test_forms.py"]
-evidence = "22 held-out functions: 42 of 44 runs solved one batch at a time, with 0.21 of the old engine's versions (recomputed). With 16 batches in flight 4x4 cells solved 38, 12x8 cells 25"
-limits = "Tuned on solved Watcom functions. Grading decodes x86-32 and calls the project's batch compiler; Template, Search and Growing do not"
-control = "Plant wrong alternatives in an accepted function; a template without the answer must not match"
+refs = ["matchkit/search/driver.py", "matchkit/search/template.py", "matchkit/search/population.py", "mdk_recon@f365f89:tools/forms.py"]
+tests = ["tests/test_search.py", "mdk_recon@f365f89:tools/test_forms.py"]
+evidence = "Same versions in the same order as the MDK engine for 74 templates and 3 settings. That engine solved 42 of 44 held-out runs one batch at a time, 38 with 16 batches in flight. On Watcom 9.5 it recovers 60 of 61 scrambled Lame Duke functions within 8,000 versions, median 256, and the last one within 14,000; none of 61 controls without the true text was confirmed. It also finds four historical fixes of Lame Duke again from the older source, with templates written by someone who knew the fix"
+limits = "C only. Finds what the template contains and nothing else. Not yet used on an open function outside MDK. Scrambled functions are easier than open ones"
+control = "tools/probes/watcom.py refind: the template without the true text must confirm nothing"
 combine = "Flow validity from edit-search-rayman; computed home order from watcom-home-order"
+
+[[tools]]
+id = "watcom-batch"
+family = "search"
+status = "validated"
+what = "Shared module: compiles a hundred versions of one or more functions in one Watcom run, scores them and confirms hits in the real file with every protected neighbour"
+language = ["c"]
+arch = ["x86-32"]
+format = ["omf"]
+compiler = ["watcom"]
+refs = ["matchkit/compile/watcom.py", "matchkit/x86/score.py"]
+tests = ["tests/test_watcom_compile.py", "tests/test_x86_score.py"]
+evidence = "Watcom 9.5, Lame Duke: 141 of 143 game functions batch as in place, 363 of 363 changed versions equal their own whole-file build. Reproduce: python tools/probes/watcom.py layout and variants"
+limits = "Whole units measured on 9.5 only; its tests also pass with 10.6 and 11.0. Refuses functions that share a return tail with a neighbour: 47 of 103 in an engine built with -or. Static data and assembler are not compared"
+control = "A wrong global, constant, string or argument order scores above 0; a changed neighbour is refused"
+combine = "template-search drives it. Run tools/probes/watcom.py layout on a new unit first"
 
 [[tools]]
 id = "edit-search-rayman"

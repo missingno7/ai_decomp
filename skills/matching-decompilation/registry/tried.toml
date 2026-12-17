@@ -136,7 +136,7 @@ scope = "Watcom 9.5: 54 CPU hours, then 71,500 compiles on 198 spaces"
 result = "0 new strict. Reduced and full unit agreed for 43 of 62 controls only"
 outcome = "failed"
 refs = ["lameduke_recon@1d92453:docs/FINDINGS.md", "lameduke_recon@1d92453:docs/SEARCH_RETROSPECTIVE.md"]
-retry_if = "The space is compiled in the full unit and batched"
+retry_if = "Batched in the full unit, which now works (watcom-batch): roughly ten times more versions per second. Edit inlined helpers together with the caller"
 
 [[tried]]
 id = "compiler-internal-fitness"

@@ -2,7 +2,8 @@
 
 Use this when the program is right, the cause lies in the body, and several natural spellings could combine.
 You write the alternatives. A search compiles thousands of combinations and scores them against the original
-code. Pinned engines: `python scripts/registry.py show template-search` and `show edit-search-rayman`.
+code. Start from the shared one, `matchkit/` in ai_decomp: `python scripts/registry.py show template-search`,
+and `show watcom-batch` for the compiler side. For edits without a template: `show edit-search-rayman`.
 
 ## Before you search
 
@@ -17,16 +18,17 @@ Each of these has ended long searches that could not succeed.
 
 | Compiler | Faithful batch | Not faithful |
 |---|---|---|
-| Watcom 10.6, 11.0 | Renamed copies in one file, at the function's own place, each in its own code segment | Copies in `_TEXT`: they share return tails |
+| Watcom 9.5, 10.6, 11.0 | Renamed copies in one file, at the function's own place, each in its own code segment | Copies in `_TEXT`: they share return tails |
 | VC5 SP3, RTM | One complete file per candidate, many files per `cl` run. The text behind the target may be cut | Renamed copies in one file, precompiled prefix |
 | Others | Unknown. Measure, or compile one at a time | |
 
-Watcom numbers come from accepted functions in two projects, VC5 numbers from synthetic ones
-(`tools/probes/vc5.py` in ai_decomp). Deviations remain on Watcom for a few functions: list them.
+Watcom numbers come from three projects, VC5 numbers from synthetic functions. Measure your own unit with
+`tools/probes/watcom.py` or `vc5.py` in ai_decomp. A function that shares its return tail with a neighbour cannot be
+batched on Watcom.
 
 ## Write the template
 
-Start from the best correct body. In MDK's engine `[[a~~b]]` is a choice, `[[x=a~~b]]` names it, `[[x?c~~d]]`
+Start from the best correct body. `[[a~~b]]` is a choice, `[[x=a~~b]]` names it, `[[x?c~~d]]`
 elsewhere follows it, and `<<` with `>>` on their own lines encloses declarations whose order is free.
 
 ```c
@@ -44,6 +46,9 @@ for ([[walk?p = list; p; p = p->next~~i = 0; i < count; i++]]) {
 - **Fix what is proven.** Offsets, targets and constants are text, not choices.
 - Put what the evidence favours first, and note the reason for each alternative outside the template.
 - Tie choices that only make sense together, such as a declaration and its use.
+- **Edit inlined helpers with their caller.** On Watcom 9.5 three of four hard fixes needed it: `checkhitswitch` stayed
+  at score 204 with its own body alone and closed with its two helpers. Several functions go into one version as
+  `@@ name` sections, and each is compared.
 - Good sources of alternatives: accepted functions with the same instructions at the difference
   (`registry.py show accepted-lookalikes`), an `/Od` or console sibling, and earlier partial candidates.
 - Start with five to fifteen choices around the first differences. Compile each alternative once alone.
@@ -58,7 +63,7 @@ lead to bodies of the right size with wrong blocks.
 
 | Result | Meaning | Next |
 |---|---|---|
-| Exact in the batch | A candidate | Confirm in the real file, with all peers and every image that uses it |
+| Exact in the batch | A candidate | Confirm in the real file, with all accepted peers and every image that uses it. A peer that never matched may change |
 | Some instruction was never produced | An alternative is missing there | Reread that line of the original and change the template |
 | All produced, never together | Coupled choices | More seeds or a larger population |
 | No choice moves the residue | The cause is outside | Headers, types, inline helpers, order |

@@ -112,7 +112,8 @@ linker layout or runner behavior.
 - **Keep the length of the working directory constant.** On 11.0 it changes the generated code
   (`mdk_recon@f365f89:tools/cc.py`). On 9.5 it did not. 10.6 is untested.
 - **Batching works** with a separate code segment per renamed copy, at the function's own place: 188 of 189
-  and 1,330 of 1,392 functions agreed on 10.6. Copies in `_TEXT` share return tails and agreed less often
+  and 1,330 of 1,392 functions agreed on 10.6, 141 of 143 on 9.5 `-4r -s -otexan -oe=3000`, but only 56 of 103
+  on 9.5 `-4r -s -or`, where more return tails are shared. Copies in `_TEXT` share return tails and agreed less often
   (`rayman_recon@4cbcc92:docs/BSEARCH.md`). See [template search](../template-search.md).
 - WLINK has a native NT executable.
 - DOS/4GW-hosted tools fail silently in MS-DOS Player. DOSBox-X is the independent check host:

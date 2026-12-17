@@ -1,0 +1,21 @@
+"""What the search needs from a project. The only thing that search/ and compile/ both know."""
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Result:
+    score: float                                                       # 0: exact, as far as the search can see
+    key: object                                                        # equal for versions with equal compiled code
+    bytes: int = 0                                                     # differing bytes, for the reader only
+
+
+class Problem:
+    step = 60                                                          # versions that one compiler run takes comfortably
+
+    def evaluate(self, texts):
+        """{text: Result}. A version that does not compile or is refused is left out."""
+        raise NotImplementedError
+
+    def confirm(self, text):
+        """None when the version holds in the real source file with every neighbour unchanged, else the reason."""
+        raise NotImplementedError

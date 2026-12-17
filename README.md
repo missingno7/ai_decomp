@@ -1,6 +1,7 @@
 # ai_decomp
 
-What we have learned about **historical matching decompilation**, packaged as one Agent Skill:
+What we have learned about **historical matching decompilation**, packaged as one Agent Skill with a few
+shared modules:
 rebuilding original DOS, Win16, Win32, DOS-extender and Amiga executables byte-for-byte from
 reconstructed source with their original toolchains.
 
@@ -57,6 +58,11 @@ Each line contains the module as hex and the expected initialized runs as offset
 A null result calls for rejection. Use `--allow-omitted` only for a producer that permits omitted
 zero checksums. A receiving project's tests can call `check_reader` with a local adapter.
 
+## Search with a template
+
+`matchkit` compiles thousands of versions of a function and finds the combination that gives the original bytes.
+[How to use it in a project](docs/shared-tooling.md#use-it-in-a-project).
+
 ## What's included
 
 ```
@@ -88,12 +94,15 @@ skills/matching-decompilation/
   scripts/registry.py         query the registry, list commits since the last review
   scripts/search_collisions.py  find discarded distinctions in existing JSON Lines logs
   scripts/omf_controls.py     portable synthetic OMF inputs and expected results
-docs/shared-tooling.md        portability, architecture and roadmap for shared modules
+matchkit/                     shared modules: template search, x86 score, OMF reader, batched Watcom compile
+docs/shared-tooling.md        how to use matchkit in a project, its rules and the roadmap
 docs/evolutionary-matching.md what reasoning-guided search can do, evidence and design
 docs/benchmark.md             proposal for testing tools on solved functions
 docs/adoption-blood2-hercules.md  trial plan for the two VC5 projects
 docs/consolidation-2026-10.md what the 2026-10 rebuild kept, changed and removed, and why
 tools/check_skill.py          topic lookup, reference and registry checks, local Git drift review
+tools/share.py                copies matchkit into a project, pinned to a commit, and checks the copy
+tools/probes/watcom.py        is the batched Watcom compile faithful, and does the search recover known code
 tools/probes/vc5.py           measurements on VC5 that the guidance cites
 tools/install-skill.ps1       links the skill into ~/.codex/skills and ~/.claude/skills
 ```

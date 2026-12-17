@@ -1,7 +1,7 @@
 # Working in ai_decomp
 
-This repository holds one product: the `matching-decompilation` Agent Skill with its references and tool
-registry. `docs/` holds plans for shared tooling. Read `README.md` first.
+This repository holds the `matching-decompilation` Agent Skill with its references and tool registry, and
+`matchkit/`, a few modules that several projects share. `docs/` holds plans. Read `README.md` first.
 
 - **Keep the skill small and decision-oriented.** `SKILL.md` stays short (under 500 lines; today
   about 160). Detail goes in one focused reference file that is loaded only when relevant. Before
@@ -19,6 +19,9 @@ registry. `docs/` holds plans for shared tooling. Read `README.md` first.
   dirty worktree is not a commit, so say so instead of citing it.
 - **Never run the MDK, Rayman or other active campaigns from here**, and do not ask their agents for work. Read
   what they committed.
+- **Keep `matchkit/` small.** A module moves here when a second project needs it. It knows no project, reads no
+  project file and never accepts a match. [The rules](docs/shared-tooling.md#boundaries) are tested. A change needs a
+  test that fails without it, and a change of the search, score or batch also `tools/probes/watcom.py refind` on a real unit.
 - **Validate:** `python tools/check_skill.py` and `python -m unittest discover -s tests`. If
   available, also run the reference validator: `agentskills validate skills/matching-decompilation`
   from the `skills-ref` package.

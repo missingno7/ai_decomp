@@ -193,3 +193,17 @@ what = "Demand identity evidence for an external call even when the decoded addr
 source = "jazz_recon@8670ac9:tools/compare.py"
 missing_in = ["t602_recon", "m602_recon"]
 checked = "code"
+
+[[backlog]]
+id = "omf-comdat-numbers"
+what = "A segment defined after a COMDAT gets the number of its neighbour, so bytes land in the wrong segment: 72 of 8,128 library modules with COMDATs in Watcom 11.0. C++ only. Also: overlapping data and data past the segment are accepted"
+source = "matchkit/formats/omf.py"
+missing_in = ["mdk_recon", "cyberstorm_recon"]
+checked = "tests"
+
+[[backlog]]
+id = "unset-same-line"
+what = "Check declarations that share a line with the opening brace or another statement"
+source = "matchkit/unset.py"
+missing_in = ["mdk_recon"]
+checked = "tests"

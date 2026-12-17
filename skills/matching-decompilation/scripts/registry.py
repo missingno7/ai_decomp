@@ -21,6 +21,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 DATA = HERE.parent.parent / "registry"
+REPOSITORY = HERE.parents[3]
 SIBLINGS = HERE.parents[4]
 DIMENSIONS = ("language", "arch", "format", "compiler")
 STATUS = ("recommended", "validated", "experimental", "superseded")
@@ -31,6 +32,7 @@ TRIED_KEYS = {"id", "idea", "scope", "result", "outcome", "refs", "external", "r
 BACKLOG_KEYS = {"id", "what", "source", "missing_in", "checked", "risk"}
 REPO_KEYS = {"name", "reviewed", "date", "state", "target", "tooling", "note", "at"}
 REF = re.compile(r"^([A-Za-z0-9_]+)@([0-9a-f]{7,40}):(\S+)$")
+SHARED = re.compile(r"^(matchkit|tests|tools)/\S+$")                  # a file of the repository that holds this skill
 EXTERNAL = re.compile(r"^https://github\.com/[^/]+/[^/]+/(blob|tree)/[0-9a-f]{40}(/\S*)?$")
 
 
@@ -55,8 +57,11 @@ def problems(reg):
             errors.append(f"{label}: duplicate id")
         seen.add(key)
         for ref in [*row.get("refs", []), *row.get("tests", []), *([row["source"]] if "source" in row else [])]:
-            if not REF.match(ref):
-                errors.append(f"{label}: {ref!r} is not repo@commit:path")
+            if SHARED.match(ref):
+                if (REPOSITORY / "matchkit").exists() and not (REPOSITORY / ref).exists():
+                    errors.append(f"{label}: {ref} does not exist")
+            elif not REF.match(ref):
+                errors.append(f"{label}: {ref!r} is neither repo@commit:path nor a shared file")
         for url in row.get("external", []):
             if not EXTERNAL.match(url):
                 errors.append(f"{label}: {url!r} is not a GitHub link pinned to a full commit")
@@ -130,6 +135,8 @@ def drift(reg, only, root):
     pinned = {}
     for row in [*reg["tools"], *reg["tried"]]:
         for ref in [*row.get("refs", []), *row.get("tests", [])]:
+            if SHARED.match(ref):
+                continue
             repo, _, path = REF.match(ref).groups()
             pinned.setdefault(repo, {}).setdefault(path, set()).add(row["id"])
     for repo in reg["repos"]:

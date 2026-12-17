@@ -40,6 +40,8 @@ class RegistryTest(unittest.TestCase):
         self.assertTrue(self.broken("tools", status="superseded"))
         self.assertTrue(self.broken("tools", refs=None))
         self.assertTrue(self.broken("tools", refs=["pop2_recon:tools/omf.py"]))
+        self.assertTrue(self.broken("tools", refs=["matchkit/no/such/file.py"]))
+        self.assertEqual(self.broken("tools", refs=["matchkit/problem.py"]), [])
         self.assertTrue(self.broken("tools", refs=None, external=["https://github.com/a/b/blob/main/x.py"]))
         self.assertTrue(self.broken("tools", surprise="x"))
         self.assertTrue(self.broken("tried", outcome="bad"))
