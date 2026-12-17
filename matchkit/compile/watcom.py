@@ -16,15 +16,22 @@ A version may hold several functions, such as a helper and the caller that expan
 
 Text in front of the first { replaces the function's header, else the header of the source is used.
 """
+import atexit
 import hashlib
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:                                                    # Windows
+    fcntl = None
 
 from ..formats import omf
 from ..unset import unset
@@ -34,7 +41,18 @@ from .compared import Compared
 from ..x86.score import differences
 from .source import SECTION, blank, functions, sections
 
+FOLDERS = {}                                                          # {Compiler.place(): (folder, names of the headers, its lock)}
 COPY = re.compile(r'_?zv(\d{5})_(\d+)_?')
+
+
+def clear():
+    for work, _, held in FOLDERS.values():
+        held.close()
+        shutil.rmtree(work, ignore_errors=True)
+    FOLDERS.clear()
+
+
+atexit.register(clear)
 
 
 @dataclass(frozen=True)
@@ -57,14 +75,8 @@ class Compiler:
 
     def __call__(self, text, seconds=0):
         """(object bytes or None, messages)"""
-        if self.scratch:
-            Path(self.scratch).mkdir(parents=True, exist_ok=True)
-        work = Path(tempfile.mkdtemp(prefix='w', dir=self.scratch or None))
+        work, headers = self.folder()
         try:
-            for folder in reversed(self.include):
-                for f in Path(folder).iterdir():
-                    if f.suffix.lower() in ('.h', '.inc') and f.is_file():
-                        shutil.copyfile(f, work/f.name)
             (work/self.name).write_bytes(text.encode('latin1'))
             root = Path(self.exe).resolve().parent.parent
             env = {'SYSTEMROOT': os.environ.get('SYSTEMROOT', ''), 'WATCOM': str(root), 'INCLUDE': f'{work};{root/"H"}',
@@ -78,7 +90,40 @@ class Compiler:
                 log += listed.read_text('latin1')
             return (obj.read_bytes() if r.returncode == 0 and obj.exists() else None), log
         finally:
-            shutil.rmtree(work, ignore_errors=True)
+            for f in os.listdir(work):
+                if f not in headers:
+                    try:
+                        (shutil.rmtree if (work/f).is_dir() else os.remove)(work/f)
+                    except OSError:                                    # a killed compiler can still hold it
+                        FOLDERS.pop(self.place(), None)
+
+    def place(self):
+        return os.getpid(), threading.get_ident(), self.include, self.scratch
+
+    def folder(self):
+        """(folder of this thread that holds the headers, their names). Copying them for every run took longer than the compiler."""
+        key = self.place()
+        if key not in FOLDERS:
+            top = Path(self.scratch or tempfile.gettempdir())
+            top.mkdir(parents=True, exist_ok=True)
+            for old in top.glob('w????????/.used'):                    # left by a worker that was stopped
+                try:
+                    if os.name != 'nt':
+                        fcntl.flock(old.open(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    old.unlink()                                       # Windows refuses while the file is open
+                    shutil.rmtree(old.parent, ignore_errors=True)
+                except OSError:
+                    pass
+            work = Path(tempfile.mkdtemp(prefix='w', dir=top))
+            held = (work/'.used').open('w')
+            if os.name != 'nt':
+                fcntl.flock(held, fcntl.LOCK_EX)
+            for folder in reversed(self.include):
+                for f in Path(folder).iterdir():
+                    if f.suffix.lower() in ('.h', '.inc') and f.is_file():
+                        shutil.copyfile(f, work/f.name)
+            FOLDERS[key] = work, set(os.listdir(work)), held
+        return FOLDERS[key][:2]
 
 
 # ---------------------------------------------------------------- compiled code
