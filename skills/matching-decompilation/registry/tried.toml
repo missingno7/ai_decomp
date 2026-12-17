@@ -245,3 +245,12 @@ result = "156 functions change without filler, 112 to 124 with it. No number rep
 outcome = "failed"
 refs = ["matchkit/compile/msvc.py"]
 retry_if = "The filler stands where each file was opened"
+
+[[tried]]
+id = "fixed-queue-from-readable-bodies"
+idea = "Leave a fixed list of open functions to the searches for hours, each from its readable body"
+scope = "Watcom 10.6, 27 of 37 Rayman functions, 4.5 hours, 10 processes"
+result = "No function closed by itself. 5 of 27 gave the best body so far, one of them closed by hand afterwards. It went on with functions that had been solved meanwhile"
+outcome = "failed"
+refs = ["rayman_recon@3e86806:docs/HANDOFF_AI_DECOMP.md"]
+retry_if = "The queue looks up the state and the best body when it takes a function"

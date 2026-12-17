@@ -70,7 +70,8 @@ lead to bodies of the right size with wrong blocks.
 |---|---|---|
 | Exact in the batch | A candidate | Confirm in the real file, with all accepted peers and every image that uses it. A peer that never matched may change |
 | Some instruction was never produced | An alternative is missing there | Reread that line of the original and change the template |
-| All produced, never together | Coupled choices | More seeds or a larger population |
+| All produced, never together | Coupled choices | More seeds or a larger population. Or fix the choice that gives a missing instruction, even when the score rises, and search the rest: one Rayman function went 30, 147, 0 that way |
+| The best body is close and nothing moves it | It may be a dead end | Write a new body from the disassembly, with the spelling of accepted siblings. Three Rayman functions closed so; one had been at score 10, the plain body went from 256 to 0 |
 | No choice moves the residue | The cause is outside | Headers, types, inline helpers, order |
 | Each spelling of a helper closes other callers | The helper is not found yet, or the context decides | Require all callers at once. Do not trade one for another |
 | An alternative never compiled | A wrong name or type in the template | The report quotes the compiler |
