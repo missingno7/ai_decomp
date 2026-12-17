@@ -25,12 +25,12 @@ note = "Read docs/HANDOFF_AI_DECOMP.md first, section Log"
 
 [[repos]]
 name = "blood2_recon"
-reviewed = "26cae3d"
-date = "2026-12-16"
+reviewed = "3db9e41"
+date = "2026-12-17"
 state = "paused"
 target = "Win32 PE, VC5 SP3 and Intel C 2.4/3.0"
 tooling = "multi-image verifier, whole-unit trials, VC5 observers, witness gate"
-note = "First adopter of the search method, on an exported copy so far. 544 uncommitted files at review"
+note = "First adopter of the search method: two functions accepted by its gate. 552 uncommitted files at review"
 
 [[repos]]
 name = "hercules_recon"
@@ -59,8 +59,8 @@ tooling = "attempt ledger, census, policy scan, lane cost"
 
 [[repos]]
 name = "lameduke_recon"
-reviewed = "1d92453"
-date = "2026-12-16"
+reviewed = "c5e398b"
+date = "2026-12-17"
 state = "paused"
 target = "DOS LE, Watcom 9.5"
 tooling = "LE verifier, structured search and sealed benchmark, inline blame, decision flipper"

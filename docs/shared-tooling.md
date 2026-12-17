@@ -137,7 +137,8 @@ Each step is useful alone and can be the last one.
 
 Steps 7 and 8 are the owner's decision for each project.
 
-**Lame Duke, step 4b.** Exported copy of `lameduke_recon@1d92453`, judged by its own `tools/match.py`.
+**Lame Duke, step 4b.** Exported copy of `lameduke_recon@1d92453`, judged by its own `tools/match.py`. `operatefta` passed the
+project's gate and is in `lameduke_recon@c5e398b`. `displayhighscores`, still open, went from 10 to 446 differing bytes there.
 
 | Function | Result |
 |---|---|

@@ -36,10 +36,10 @@ and both solved functions are among them.
 With the corrected text all three score 0.
 
 **In the project's gate.** On 2026-12-17 `promote.py` accepted both functions and the three constants with no loss in any of
-the eight images (published in the worktree, not committed there). It passes with the wrong constants too, so it does not confirm
-them. `con_WordFill` first needed a reviewed record in `recon/syntax_evidence.json` for each `__asm` block: the native sites and
-208 compiles of 26 C++ spellings with 8 flag sets, none with `repne stos`. Do that control before searching a function that needs
-assembly.
+the eight images (`blood2_recon@3db9e41`). It passes with the wrong constants too, so it does not confirm them.
+`con_WordFill` first needed a reviewed record in `recon/syntax_evidence.json` for each `__asm` block: the native sites and
+208 compiles of 26 C++ spellings with 8 flag sets, none with `repne stos`. Do that control before searching a function that
+needs assembly.
 
 ## Where the projects stand
 
