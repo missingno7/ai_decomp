@@ -43,6 +43,10 @@ if __name__ == '__main__':                                  # the workers import
 - Pass `free=` for functions of the file that do not match yet. All others are protected.
 - A reported version still goes through the project's gate.
 
+**Visual C++** works the same way with `matchkit.compile.msvc`. `target(image, address, size)` reads the wanted code from the
+PE file, `places` maps symbols to their known addresses, and `also` protects a second image that is built from the same source.
+A reference without a known address never counts as proof: `confirm` names it, and the project has to settle it.
+
 Another compiler needs a class with `evaluate` and `confirm` ([problem.py](../matchkit/problem.py)).
 
 ## How portable each kind of tool is
@@ -73,11 +77,11 @@ Cut along these lines. Each has at least two real users today.
 ```text
 matchkit/
   problem.py   evaluate, confirm: all that search and compile know of each other
-  search/      template, population, driver. Planned: stall report  no compiler, no format
+  search/      template, population, driver                         no compiler, no format
   unset.py     refuses versions that read unset locals              C text
   x86/         align, score. Planned: unset-read scan of the original
-  formats/     omf. Planned: pe, coff, le, mz (one file per dialect) bytes in, records out, strict
-  compile/     watcom. Planned: vc5                                  one file per compiler family
+  formats/     omf, coff, pe. Planned: le, mz (one per dialect)     bytes in, records out, strict
+  compile/     watcom, msvc, and what both share                    one file per compiler family
 project/
   adapter.py   target from the oracle, paths, flags                 about 50 to 150 lines
   ledger, manifests, gate, promotion, source policy                 stay here
@@ -101,11 +105,11 @@ Ordered by expected gain per effort. "Users" counts projects with open matching 
 
 | # | Module | Users | Gain | Effort | Start from |
 |---|---|---|---|---|---|
-| 1 | Template search, Watcom batch: **done**. Stall report, VC5 batch: open | MDK, Rayman, Lame Duke, Blood II, Hercules | Removes the fork and opens VC5 | medium | `template-search`, `watcom-batch`, `missing-instructions` |
+| 1 | Template search, stall report, Watcom and Visual C++ batch: **done** | MDK, Rayman, Lame Duke, Blood II, Hercules | Removes the fork and opens VC5 | medium | `template-search`, `watcom-batch`, `missing-instructions` |
 | 2 | x86-32 alignment and score: **done** | same five | One honest score, comparable results | medium | `edit-search-mdk`, `aligned-residue-classes` |
 | 3 | Unset-read scan | same four | Finds functions that no body can match | small | `unset-read-scan` |
 | 4 | Search benchmark with hard cases | same four | Protects 1 to 3 against regressions | medium | `sealed-search-benchmark`, `search-self-test` |
-| 5 | PE and COFF readers | Blood II, Hercules, Blupi, Jazz2 | New Win32 projects start in a day | small | `pe-coff-kernel` |
+| 5 | PE and COFF readers: **done** | Blood II, Hercules, Blupi, Jazz2 | New Win32 projects start in a day | small | `pe-coff-kernel` |
 | 6 | Cost script | any agent campaign | Five scripts count differently today | small | `cost-accounting` |
 | 7 | OMF readers with one control suite. Watcom and TASM: **done** | MDK, Rayman, Lame Duke, KE4, SimAnt, PoP2 | Closes real gaps in strictness | medium | `omf-watcom`, `omf-16bit-msc`, `omf-borland` |
 | 8 | Publication transaction | new projects | Saves one rewrite each | small | `publish-transaction`, `publish-batch` |
@@ -121,17 +125,27 @@ Each step is useful alone and can be the last one.
 |---|---|---|
 | 0 | Registry, guidance, this plan | Done 2026-12-16 |
 | 1 | Offer the backlog to MDK and Rayman at their next pause | Each entry is taken or refused with a reason |
-| 2 | Run the parity and speed probe on Blood II's own accepted functions | A table of deviations by unit and flags |
+| 2 | Parity on Blood II's own accepted functions | Done 2026-12-17. 4,057 of 4,060 equal, three wrong constants found in accepted source |
 | 3 | Write the benchmark set, at first 20 VC5 and 20 Watcom cases | Two runs give equal results |
 | 4a | `matchkit/search` from `forms.py`, with a Watcom adapter | Done 2026-12-17. Same versions in the same order as MDK's engine, same score except for indirect jumps |
-| 4b | Trial on Lame Duke's open functions, first `strget` and `spawn_pistol_tracer`, then `displayweapon`, `operateactivators`, `execute` | One new match, or none of the five closes. Owner's decision |
-| 4c | VC5 adapter | Every accepted function of one Blood II unit scores 0 |
-| 5 | Trial on Blood II, [adoption plan](adoption-blood2-hercules.md) | The trial's own stop rule |
+| 4b | Trial on Lame Duke's open functions | Done 2026-12-17, see below |
+| 4c | VC5 adapter | Done 2026-12-17 |
+| 5 | Trial on Blood II, [adoption plan](adoption-blood2-hercules.md) | Started: two open functions closed. Retrospective test and control arm are open |
 | 6 | Hercules with the same adapter, VC5 RTM | As step 5 |
 | 7 | MDK and Rayman replace their forks, if they want | Their own tests pass and nothing solves worse |
 | 8 | Formats and the rest, when a project asks | Two users |
 
-Step 4c starts only if step 2 succeeds. Steps 4b, 7 and 8 are the owner's decision for each project.
+Steps 7 and 8 are the owner's decision for each project.
+
+**Lame Duke, step 4b.** Exported copy of `lameduke_recon@1d92453`, judged by its own `tools/match.py`.
+
+| Function | Result |
+|---|---|
+| `operatefta` | Strict after `minitext` lost two steered declarations. `minitext` and all other strict functions stay |
+| `lotsofglass` | Strict with five locals, but the copy inlined in `moveeffectors` then fits the original worse: 0.66 instead of 0.97 similarity. Probably not the original text |
+| `strget`, `displayhighscores` | Best score 4.5, not solved. Five callers of `minitext` together: 15.5 |
+| `spawn_pistol_tracer` | Best score 301.5, not solved |
+| All other open functions of the game | Free declaration order and types only, 1.2 minutes each: none solved. Two large scores fell by more than half, so order is part of the answer there |
 
 ## Protecting a project that adopts
 

@@ -162,13 +162,14 @@ template text + facts ──► Template / Search      ask(n) ─► versions, t
 - **The result file is append-only JSON Lines** with seed, template hash, compiler hash and output hash.
 
 This is `matchkit/` now, taken from MDK's `forms.py` without its restarts with growing populations, which gave nothing there.
-Missing: Rayman's flow validity, the stall report and the result file.
+It restarts with a new seed when nothing improves, reports what no version produced and which alternatives never compiled, and
+compiles its best versions once more without the fast layout. Missing: Rayman's flow validity and the result file.
 
 ## Open questions, and what would settle them
 
 | Question | Test | Give up when |
 |---|---|---|
-| Does it close *open* functions on VC5? | Blood II set D, [adoption plan](adoption-blood2-hercules.md) | Fewer solves than one unaided reasoning pass at equal cost |
+| Does it close more than reasoning alone? It closed two open functions on VC5, and both needed a reading of the disassembly first | Blood II with a control arm, [adoption plan](adoption-blood2-hercules.md) | Fewer solves than one unaided reasoning pass at equal cost |
 | Does the stall report pay for itself? | Same functions, second template with and without it | Same solve rate |
 | Does lexicase help in templates? | Planted set, 3 seeds, equal versions | p above .05 after correction |
 | One cell or 4x4? | At least 40 functions, 3 seeds | No difference: keep one cell, it is simpler |

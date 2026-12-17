@@ -3,13 +3,37 @@
 How to bring reasoning-guided evolutionary search to two VC5 projects. Assessed 2026-12-16, read-only, at
 `blood2_recon@26cae3d` and `hercules_recon@8976151`. Nothing was built or changed there.
 
-**Verdict.** It is worth a small, measured trial. Batching works on VC5 if each candidate is its own file. The
-main limit is the number of suitable targets: Blood II has about a dozen open VC5 functions where the source
-form is the likely cause, Hercules has 235 that differ in code.
+**Verdict.** It works. The first trial on 2026-12-17 closed two open functions of Blood II in an exported copy,
+confirmed by the project's own build, and found three accepted functions with a wrong constant. Reading the
+disassembly and the search were needed together. The main limit is the number of suitable targets.
 
 **Owner's decision.** Blood II recorded on 2026-10-29 that permuters are not to be used
-(`blood2_recon@26cae3d:docs/experiments/2026-10-29-external-review/REPORT.md`). The owner said on 2026-12-16 that
-they want to use this search there later. Update that document when the trial starts, so that agents do not refuse it.
+(`blood2_recon@26cae3d:docs/experiments/2026-10-29-external-review/REPORT.md`). The owner asked for this search there on
+2026-12-17. That document still has to be updated in Blood II, so that agents do not refuse it.
+
+## First trial on Blood II
+
+Exported copy of `blood2_recon@26cae3d`, with its `engine_functions.json` and images. Adapter: `matchkit/compile/msvc.py`.
+
+| Function | Score before | After | What did it |
+|---|---|---|---|
+| `con_DrawBorderedRect`, 518 bytes | open | **exact** | `con_WordFill` is inline assembly. Witness: `repne stosd`, which the compiler never emits |
+| `RunClientApp`, 900 bytes | 847 | **exact** | Null test of `pGlob` at the end, `Update()` called at the top of an endless loop, `m_bLostFocus` read from the global, a `float` factor. Then 231 versions for two argument tests |
+| `w_TransformWorldModel` | 833 | 353 | Plane distance through `.Dot()` and a second vector |
+| `Rotate_Update` | 3,097 | 1,337 | Pointer variables for the normal and the second axis |
+| Seven `LMessageImpl::Read*FL` | 7 of 14 readers exact | 9 of 14 | One helper, 8,703 versions. The best spelling loses two accepted readers, so it is no gain |
+| `ic_SetupEuler`, `ic_SetupRotationFromMatrix` | 1,356 and 881 | 0 and 74 | Not accepted: four neighbours change. Depends on the symbol count |
+| `cis_RestoreSurface` | 178 | 178 | 170 versions |
+
+In the project's build exact bytes of `Client.exe` went from 438,042 to 439,482, and no other function changed.
+
+**Screen first.** Put 0 to 95 filler declarations in front of the unit, as a diagnosis only. `IntersectLine`, four of the
+collision routines and the three `ic_` functions become exact at some count, so their cause is the context. Others never do,
+and both solved functions are among them.
+
+**Wrong constants in accepted source.** The verifier binds `$T` constants by address and does not compare the value.
+`cm_MoveObject` says `3000.0f` where the image has 2000.0, and `MoveObject` in both images says `0.001` where it has `0.001f`.
+With the corrected text all three score 0.
 
 ## Where the projects stand
 
@@ -33,23 +57,23 @@ VC5 SP3 and RTM, `/O2 /Gy`, synthetic functions, `python tools/probes/vc5.py`:
 | Many candidate files in one `cl` run equal a solo compile | 960 of 960 | **Use this form** |
 | Renamed copies in one file often do not | 1 to 27 of 60 equal in 10 of 16 settings | Not as on Watcom |
 | A precompiled prefix often does not | 0 of 60 in 4 of 16 settings | Avoid, unless the original used it |
-| Code behind the target changes nothing | 208 of 208 | Cut the file after the target |
+| Code behind the target | 208 of 208 synthetic functions unchanged, but 27 of 2,592 real ones changed and 552 statics vanished | Keep the whole file |
 | Speed, small files with `windows.h` | 15/s with one `cl`, about 80/s with 8 to 16 | 4,000 versions in under a minute |
 | A file of 104 KB | 0.23 s | Large units: about 4/s for each `cl` |
 
 So a typical template of 1,000 to 4,000 versions costs about 1 to 5 minutes, not hours. The probe used four
-invented functions. Step 2 below repeats it on real ones before anything depends on it.
+invented functions. On Blood II's own units, 4,057 of 4,060 accepted functions score 0 when their files are compiled many per run. The
+other three are the wrong constants above. 676 hold a reference that no binding names, and `confirm` refuses to settle those. Real headers cost more than the probe's: 3 to 5 whole files per second for each `cl`, three times that
+with headers expanded once per batch. That form changes 3 % of the functions, so the adapter tests it and falls back.
 
 ## What exists and what must be written
 
 | Part | Blood II | Hercules |
 |---|---|---|
-| Template engine | From MDK `tools/forms.py`, unchanged | same |
-| `compile_many` | New: write files, cut behind the target, one `cl` per worker | Same code, other paths and hashes |
-| Object reading | Its `scripts/coff.py` | Its `scripts/coff.py` |
-| Score | New, short: align x86-32, mask references, classes from Hercules `scripts/funcdiff.py` | same |
-| C++ | Templates are text, so members and references work. The unset check and the edit search parse C89 only | 187 of the 235 are C |
-| Confirm | `scripts/agent/search.py`, whole module in every image | Rebuild the real file, check all peers |
+| Search, batch, score, object reading | Done: `matchkit` | Same code, other paths and hashes |
+| Project adapter | 70 lines: manifest, bindings, image. Not yet in the project | New |
+| C++ | Members, references, overloads, inline helpers. Reads of unset locals come from warning C4700 | 187 of the 235 are C |
+| Confirm | `matchkit` checks the unit in every image. The project's build decides | Rebuild the real file, check all peers |
 | Context screen | `scripts/vc5phase.py` | `scripts/count_scan.py`, hard-coded to one DLL |
 | Source rules | `scripts/agent/syntax_gate.py`, no dead stores | A port uses the same source, so behaviour must not change |
 
@@ -73,10 +97,10 @@ strict. That rejects most accidental matches.
 
 | Set | Functions | Expectation |
 |---|---|---|
-| A, ties | Seven `LMessageImpl::Read*FL` in Client | Must report "cause outside the body" |
+| A, ties | Seven `LMessageImpl::Read*FL` in Client | Must report "cause outside the body". It did |
 | B, packet code | `sm_FlushUpdate`, `WriteUnguaranteedInfo` | As A |
 | C, x87 | Seven collision and matrix routines, Server `/O1` | Some solved, Client stays strict |
-| **D, source form** | `Rotate_Update`, `con_DrawBorderedRect`, `w_TransformWorldModel`, `ic_SetupRotationFromMatrix`, `RunClientApp` | **The main trial** |
+| **D, source form** | `Rotate_Update`, `w_TransformWorldModel`. Closed: `con_DrawBorderedRect`, `RunClientApp`. Context, not form: `ic_SetupRotationFromMatrix` | **The main trial** |
 | E, Intel C | Six in `soft.ren`, 81 to 3,284 bytes | Only if the owner wants `soft.ren`. Needs its own parity test |
 
 **Hercules**
@@ -98,9 +122,9 @@ sees only the source at the parent commit. Rules are in [the benchmark proposal]
 | # | Step | Continue if |
 |---|---|---|
 | 1 | Freeze a baseline in a private worktree: commit, tool hashes, ledgers, a fresh census, and a copy of the uncommitted `analysis/engine_functions.json` | Two runs agree |
-| 2 | Parity: compile accepted functions of ten units in batches, with the project's own flags and headers, with and without the code behind them | No deviation, or each one is explained |
+| 2 | Parity of the accepted functions in batches: **done for all units** | No deviation, or each one is explained |
 | 3 | Retrospective test: 14 solved and 4 unsolvable cases, 3 seeds | At least half solved, no false hit |
-| 4 | Set D, one template per function, at most two rewrites after a stall report. Control arm: one unaided model pass with the same token budget | At least one more function than the control |
+| 4 | Set D, one template per function, at most two rewrites after a stall report. Control arm: one unaided model pass with the same token budget. **Two solved, control arm not run** | At least one more function than the control |
 | 5 | Sets A to C | |
 | 6 | Report cost, solves, false hits and source reviews. Update the registry | |
 | 7 | Hercules: repeat 1 to 3 with RTM and its own cases, then S1 to S4 | As above |

@@ -170,7 +170,7 @@ language = ["c", "c++"]
 compiler = ["msvc-5"]
 refs = ["blood2_recon@26cae3d:docs/vc5_phase_model.md"]
 evidence = "Measured here: 960 of 960 equal in 16 settings, on SP3 and again on RTM. About 50 files/s per cl, 260 to 410/s with 16 (with windows.h 15 and 80). Reproduce: python tools/probes/vc5.py batching"
-limits = "Four synthetic functions, /O2 /Gy. Repeat with the project's accepted functions and flags"
+limits = "The probe uses four synthetic functions. On real units see msvc-batch"
 control = "Every accepted function of the unit scores 0 in the batch"
 
 [[tools]]
@@ -536,12 +536,12 @@ id = "template-search"
 family = "search"
 status = "recommended"
 what = "Shared module: searches a source template written by a person or model, with marked alternatives, dependent choices and free declaration blocks. The engine knows no compiler; a project or matchkit/compile supplies one"
-language = ["c"]
+language = ["c", "c++"]
 arch = ["x86-32"]
 refs = ["matchkit/search/driver.py", "matchkit/search/template.py", "matchkit/search/population.py", "mdk_recon@f365f89:tools/forms.py"]
 tests = ["tests/test_search.py", "mdk_recon@f365f89:tools/test_forms.py"]
-evidence = "Same versions in the same order as the MDK engine for 74 templates and 3 settings. That engine solved 42 of 44 held-out runs one batch at a time, 38 with 16 batches in flight. On Watcom 9.5 it recovers 60 of 61 scrambled Lame Duke functions within 8,000 versions, median 256, and the last one within 14,000; none of 61 controls without the true text was confirmed. It also finds four historical fixes of Lame Duke again from the older source, with templates written by someone who knew the fix"
-limits = "C only. Finds what the template contains and nothing else. Not yet used on an open function outside MDK. Scrambled functions are easier than open ones"
+evidence = "Same versions in the same order as the MDK engine for 74 templates and 3 settings. That engine solved 42 of 44 held-out runs one batch at a time, 38 with 16 batches in flight. On Watcom 9.5 it recovers 60 of 61 scrambled Lame Duke functions within 8,000 versions, median 256, and the last one within 14,000; none of 61 controls without the true text was confirmed. It also finds four historical fixes of Lame Duke again from the older source, with templates written by someone who knew the fix. On open functions, in exported copies: two of Blood II and two of Lame Duke became exact, judged by the projects' own checks. One of the four is probably not the original text"
+limits = "Finds what the template contains and nothing else. All four open functions needed a reading of the disassembly or of a helper first, and about 35 others that were tried stayed open. Scrambled functions are easier than open ones"
 control = "tools/probes/watcom.py refind: the template without the true text must confirm nothing"
 combine = "Flow validity from edit-search-rayman; computed home order from watcom-home-order"
 
@@ -560,6 +560,22 @@ evidence = "Watcom 9.5, Lame Duke: 141 of 143 game functions batch as in place, 
 limits = "Whole units measured on 9.5 only; its tests also pass with 10.6 and 11.0. Refuses functions that share a return tail with a neighbour: 47 of 103 in an engine built with -or. Static data and assembler are not compared"
 control = "A wrong global, constant, string or argument order scores above 0; a changed neighbour is refused"
 combine = "template-search drives it. Run tools/probes/watcom.py layout on a new unit first"
+
+[[tools]]
+id = "msvc-batch"
+family = "search"
+status = "validated"
+what = "Shared module: compiles many versions of functions in one C or C++ file per cl run, takes the wanted code from a PE image, compares references by address, import or content, and confirms hits in every image built from the source"
+language = ["c", "c++"]
+arch = ["x86-32"]
+format = ["coff", "pe"]
+compiler = ["msvc-5"]
+refs = ["matchkit/compile/msvc.py", "matchkit/compile/compared.py", "matchkit/compile/source.py", "matchkit/formats/coff.py", "matchkit/formats/pe.py"]
+tests = ["tests/test_msvc_compile.py", "tests/test_coff_pe.py"]
+evidence = "VC5 SP3 /O1 and /O2, Blood II: 4,057 of 4,060 accepted functions score 0, the other three hold a wrong floating-point constant. Two open functions closed, confirmed by the project's own build"
+limits = "One function body per place, so declarations in headers are not searched. A stripped EXE without relocations needs its addresses guessed from operands. A reference without a known address is named, not proven. 3 to 5 large files per second for each cl"
+control = "A changed constant, a changed neighbour and a wrong second image are refused"
+combine = "template-search drives it. Shift the declaration count first: a function that closes that way has its cause in the context"
 
 [[tools]]
 id = "edit-search-rayman"

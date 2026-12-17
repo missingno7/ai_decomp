@@ -30,7 +30,7 @@ date = "2026-12-16"
 state = "paused"
 target = "Win32 PE, VC5 SP3 and Intel C 2.4/3.0"
 tooling = "multi-image verifier, whole-unit trials, VC5 observers, witness gate"
-note = "First adopter of the search method. 544 uncommitted files at review"
+note = "First adopter of the search method, on an exported copy so far. 544 uncommitted files at review"
 
 [[repos]]
 name = "hercules_recon"

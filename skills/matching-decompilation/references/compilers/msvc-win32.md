@@ -45,6 +45,8 @@ Provenance manifests are in `C:\tools\provenance\`.
 | Rule | Context | Effect | Status |
 |---|---|---|---|
 | TU-wide symbol IDs | VC5 C1XX/C1 + C2, `/O1` or `/O2` | Earlier declarations, statements, includes and inline bodies shift front-end symbol and expression IDs. Equal-cost expression keys then cross decision windows and change operand order, load order and register ties in later functions. Approximate statement weights: if 1, if/else 2, `&&` 1, `\|\|` 2, loops 3, switch 4 plus cases, goto plus label 2 | Verified on 15 micro-TUs, 60 of 60 held-out predictions. A genuine include-order move (137 IDs) closed a function (`blupi`, `blood2`, `hercules`). It predicts order, not bytes |
+| Expanded headers are another context | VC5 SP3 `/O1`, `/O2` | Compiling the output of `/E` changes 156 of 4,344 functions, since each opened file takes an ID. As many filler declarations in front repair only a quarter | Measured 2026-12-17 on Blood II's units. Usable for a fast search, never for a verdict |
+| Operands of `\|` and commutative sums | same | The order in the source is inert where the compiler sorts by ID: 144 orders of one colour packing gave one result | One function (`cis_ConvertColor`). Look at the call site instead |
 | Genuine context, not filler | same | Dummy declarations or count filler can reproduce the effect, but they are diagnostic. Recover the real headers and include order instead | Policy in `blupi` and `blood2` |
 | C front end versus C++ front end | VC5 RTM `/O2` | Constant `strcpy` lowering differs. **The SIB base does not tell the languages apart**: in both it is a tie decided by the declaration count | An earlier rule here said the opposite. Later controls refuted it (`hercules_recon@8976151:docs/vc5_compiler_findings_2026_10_20.md`) |
 | Lifetime and evaluation form | VC5 | Direct member access can reload at each use, where a genuine named local stays in a register. Use the `/Od` debug sibling form when one exists | Verified (`blood2`) |
@@ -96,6 +98,7 @@ Provenance manifests are in `C:\tools\provenance\`.
 - **Cap concurrency machine-wide** (six in `blupi`); parallel VC5 builds froze the host.
 - **Batch candidates as separate files.** One `cl` run with many files gives the code of a solo compile, at
   about 50 small files per second, or 15 with `windows.h`. Renamed copies in one file and precompiled
-  prefixes do not. See [template search](../template-search.md).
+  prefixes do not. Keep the code behind the function: without it 27 of 2,592 functions of Blood II changed and 552
+  unreferenced statics vanished. See [template search](../template-search.md).
 - **Restricted sandboxes can fail with WinError 623.** That is a launch problem, not evidence
   against the compiler.

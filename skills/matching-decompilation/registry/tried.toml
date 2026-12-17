@@ -228,3 +228,20 @@ scope = "Watcom 10.6, all TUs, 40 options"
 result = "No option helped. 11.0 gave 669 and 10.6 gave 1,976 strict functions"
 outcome = "failed"
 refs = ["cyberstorm_recon@bb477ed:docs/status.md", "cyberstorm_recon@bb477ed:docs/codegen_rules.md"]
+
+[[tried]]
+id = "cut-behind-target-vc5"
+idea = "Cut the file off behind the function to make each version cheaper"
+scope = "VC5 SP3 /O1 and /O2, accepted functions of Blood II"
+result = "Not faster with real headers. Of 2,592 that compiled 27 changed, 552 unreferenced statics vanished and 113 files failed"
+outcome = "overturned"
+refs = ["matchkit/compile/msvc.py"]
+
+[[tried]]
+id = "expanded-headers-compensated-vc5"
+idea = "Compile expanded headers and make up for the missing file IDs with filler declarations"
+scope = "VC5 SP3, 190 compiles, 4,344 functions, -4 to +3 around the number of files"
+result = "156 functions change without filler, 112 to 124 with it. No number repairs them"
+outcome = "failed"
+refs = ["matchkit/compile/msvc.py"]
+retry_if = "The filler stands where each file was opened"

@@ -3,7 +3,7 @@
 Use this when the program is right, the cause lies in the body, and several natural spellings could combine.
 You write the alternatives. A search compiles thousands of combinations and scores them against the original
 code. Start from the shared one, `matchkit/` in ai_decomp: `python scripts/registry.py show template-search`,
-and `show watcom-batch` for the compiler side. For edits without a template: `show edit-search-rayman`.
+and `show watcom-batch` or `show msvc-batch` for the compiler side. For edits without a template: `show edit-search-rayman`.
 
 ## Before you search
 
@@ -19,11 +19,11 @@ Each of these has ended long searches that could not succeed.
 | Compiler | Faithful batch | Not faithful |
 |---|---|---|
 | Watcom 9.5, 10.6, 11.0 | Renamed copies in one file, at the function's own place, each in its own code segment | Copies in `_TEXT`: they share return tails |
-| VC5 SP3, RTM | One complete file per candidate, many files per `cl` run. The text behind the target may be cut | Renamed copies in one file, precompiled prefix |
+| VC5 SP3, RTM | One complete file per candidate, many files per `cl` run | Renamed copies in one file, precompiled prefix, a file cut off behind the target, headers already expanded (3 % of functions change) |
 | Others | Unknown. Measure, or compile one at a time | |
 
-Watcom numbers come from three projects, VC5 numbers from synthetic functions. Measure your own unit with
-`tools/probes/watcom.py` or `vc5.py` in ai_decomp. A function that shares its return tail with a neighbour cannot be
+Watcom numbers come from three projects, VC5 numbers from 4,060 accepted functions of Blood II. Measure your own unit
+with `tools/probes/watcom.py` in ai_decomp, or score its accepted functions with `matchkit/compile/msvc.py`. A function that shares its return tail with a neighbour cannot be
 batched on Watcom.
 
 ## Write the template
@@ -43,6 +43,8 @@ for ([[walk?p = list; p; p = p->next~~i = 0; i < count; i++]]) {
 
 - **Offer only source that a programmer of the time could have written.** No statement without effect, no test that
   is never true, no cast without a reason.
+- **First compare the two disassemblies yourself.** A null test, a loop that is not rotated or a constant of another width is
+  read off, not searched for. `RunClientApp` in Blood II closed after four such corrections and 231 versions.
 - **Fix what is proven.** Offsets, targets and constants are text, not choices.
 - Put what the evidence favours first, and note the reason for each alternative outside the template.
 - Tie choices that only make sense together, such as a declaration and its use.
@@ -52,6 +54,9 @@ for ([[walk?p = list; p; p = p->next~~i = 0; i < count; i++]]) {
 - Good sources of alternatives: accepted functions with the same instructions at the difference
   (`registry.py show accepted-lookalikes`), an `/Od` or console sibling, and earlier partial candidates.
 - Start with five to fifteen choices around the first differences. Compile each alternative once alone.
+
+- **Try the simpler text of a helper that already matches**, when its caller does not. Workarounds in an accepted helper can
+  be what blocks the caller: `operatefta` in Lame Duke closed when two of them left `minitext`.
 
 On Watcom, when only stack homes differ, compute the declaration order first (`registry.py show
 watcom-home-order`).
@@ -67,6 +72,8 @@ lead to bodies of the right size with wrong blocks.
 | Some instruction was never produced | An alternative is missing there | Reread that line of the original and change the template |
 | All produced, never together | Coupled choices | More seeds or a larger population |
 | No choice moves the residue | The cause is outside | Headers, types, inline helpers, order |
+| Each spelling of a helper closes other callers | The helper is not found yet, or the context decides | Require all callers at once. Do not trade one for another |
+| An alternative never compiled | A wrong name or type in the template | The report quotes the compiler |
 | Few distinct outputs | The alternatives are inert | New structure, not more versions |
 
 A template that contains the answer closed within about 1,000 to 4,000 versions in MDK's held-out test. After about

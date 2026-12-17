@@ -207,3 +207,10 @@ what = "Check declarations that share a line with the opening brace or another s
 source = "matchkit/unset.py"
 missing_in = ["mdk_recon"]
 checked = "tests"
+
+[[backlog]]
+id = "float-constants-by-value"
+what = "Compare the value of a floating-point constant that the compiler pools ($T), not only its address. Three accepted functions say 3000.0f for 2000.0 and 0.001 for 0.001f"
+source = "matchkit/compile/msvc.py"
+missing_in = ["blood2_recon"]
+checked = "tests"
