@@ -290,3 +290,21 @@ result = "Adding the two effects already puts the exact pair first (median), amo
 outcome = "failed"
 refs = ["matchkit/search/sweep.py"]
 retry_if = "The set of edits has grown until single ones take minutes, or an oracle reaches clearly more than the search"
+
+[[tried]]
+id = "general-local-model-rewrites-the-function"
+idea = "Let an untrained local code model of 7 billion parameters rewrite the whole function from the draft and the difference of the listings, 48 times"
+scope = "Watcom 10.6, 187 past fixes of Rayman that the search had left, RTX 4090"
+result = "3 exact, 14 after a short search from the best rewrites, 6 of them that no search had. A fifth of the answers compile. A model of 1.5 billion parameters trained for the task in 43 minutes closes more, five times as fast"
+outcome = "inconclusive"
+refs = ["tools/learn/places.py"]
+retry_if = "A compiler has too few accepted functions to train on"
+
+[[tried]]
+id = "answers-of-similar-places"
+idea = "For a wrong place take the corrections of the training places with the most similar instructions and apply the same change of tokens"
+scope = "Watcom 10.6, 261 past fixes of Rayman that the search had left, 26,396 training places"
+result = "3 closed, the trained model 24 on the same functions, the search alone 3"
+outcome = "failed"
+refs = ["tools/learn/places.py"]
+retry_if = "The similar place is a whole accepted function shown to a reasoning model, not a change of tokens"

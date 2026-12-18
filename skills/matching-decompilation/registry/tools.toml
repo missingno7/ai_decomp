@@ -560,6 +560,20 @@ control = "tools/probes/history.py run --half tune before a change, --half test 
 combine = "Its template is ordinary text: add a line by hand and go on with template-search"
 
 [[tools]]
+id = "place-filling-model"
+family = "search"
+status = "experimental"
+what = "A small code model, trained on accepted functions that were broken by edits, writes the statements of a wrong place from the original's instructions there. The search compiles its guesses and climbs on from the best"
+language = ["c"]
+arch = ["x86-32"]
+compiler = ["watcom"]
+refs = ["tools/learn/places.py", "tools/learn/train.py", "tools/learn/guess.py"]
+tests = ["tests/test_learn_places.py"]
+evidence = "Past fixes of Rayman and MDK that nobody had looked at and that the search had left: 28 of 319 closed, the same time of search alone 5. The right text is among 16 guesses for 59 % of made mistakes and 20 % of real ones; without the instructions 50 % and 8 %"
+limits = "Needs a GPU with 24 GB and Linux or WSL. Trained on Watcom C only, with 140 real mistakes. One round behind the search, not inside it. Weights and examples are not in any repository"
+control = "tools/learn/places.py take without answers gives the same time to the search alone. The answers of the most similar training places closed 3 where the model closed 24"
+
+[[tools]]
 id = "repair-order"
 family = "search"
 status = "validated"

@@ -103,6 +103,7 @@ docs/adoption-blood2-hercules.md  trial plan for the two VC5 projects
 docs/consolidation-2026-10.md what the 2026-10 rebuild kept, changed and removed, and why
 tools/check_skill.py          topic lookup, reference and registry checks, local Git drift review
 tools/share.py                copies matchkit into a project, pinned to a commit, and checks the copy
+tools/learn/                  experimental: a small model that writes the statements of a wrong place, and its data
 tools/probes/watcom.py        is the batched Watcom compile faithful, and does the search recover known code
 tools/probes/vc5.py           measurements on VC5 that the guidance cites
 tools/install-skill.ps1       links the skill into ~/.codex/skills and ~/.claude/skills
