@@ -4,12 +4,13 @@ From rayman_recon@3c09836:tools/bsearch_ops.py, with the type names as a paramet
 """
 import re
 
-TOK = re.compile(r'''\s+|(?P<num>(?:0[xX][0-9a-fA-F]+|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?)[uUlLfF]*)|(?P<id>[A-Za-z_]\w*)|
+TOK = re.compile(r'''\s+|(?P<num>(?:0[xX][0-9a-fA-F]+|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?)[uUlLfF]*)|(?P<id>(?:::)?[A-Za-z_]\w*(?:::~?[A-Za-z_]\w*)*)|
 (?P<str>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?P<op>->|\+\+|--|<<=|>>=|<<|>>|<=|>=|==|!=|&&|\|\||[-+*/%&|^]=|\.\.\.|[^\s\w])''', re.X)
 BIN = [('||',), ('&&',), ('|',), ('^',), ('&',), ('==', '!='), ('<', '>', '<=', '>='), ('<<', '>>'),
        ('+', '-'), ('*', '/', '%')]
 TYPES = {'int', 'char', 'short', 'long', 'float', 'double', 'unsigned', 'signed', 'void', 'struct', 'union', 'const', 'enum', 'typedef',
          'static', 'register', 'extern', 'volatile'}
+CASTS = {'static_cast', 'reinterpret_cast', 'const_cast', 'dynamic_cast'}
 ASSIGN = {'=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>='}
 FLIP = {'<': '>', '>': '<', '<=': '>=', '>=': '<=', '==': '==', '!=': '!='}
 NEG = {'<': '>=', '>': '<=', '<=': '>', '>=': '<', '==': '!=', '!=': '=='}
@@ -69,7 +70,7 @@ class Parser:
         g, s, _, _ = self.toks[self.i]
         if s in self.types:
             return True
-        if g != 'id' or s in ('return', 'goto', 'else', 'sizeof'):
+        if g != 'id' or s in ('return', 'goto', 'else', 'sizeof', 'delete', 'new', 'throw'):
             return False
         j = 1
         while self.peek(j) == '*':
@@ -100,7 +101,13 @@ class Parser:
             self.need('(')
             parts = []
             for end in (';', ';', ')'):
-                parts.append(N('none', '', self.pos(), self.pos()) if self.peek() == end else self.expr())
+                if not parts and self.peek() != end and self.is_decl():    # C++: for (int i = 0; ..). Kept whole: nothing in it is edited
+                    b = self.pos()
+                    while self.peek() != ';':
+                        self.skip() if self.peek() in ('(', '[') else self.next()
+                    parts.append(N('raw', 'decl', b, self.last()))
+                else:
+                    parts.append(N('none', '', self.pos(), self.pos()) if self.peek() == end else self.expr())
                 self.need(end)
             body = self.stmt()
             return N('for', '', a, self.last(), [*parts, body])
@@ -298,7 +305,38 @@ class Parser:
             else:
                 self.unary()
             return N('num', 'sizeof', a, self.last())
+        if s == 'delete':                                              # C++: delete p, delete [] p
+            self.next()
+            if self.peek() == '[' and self.peek(1) == ']':
+                self.next(), self.next()
+            e = self.unary()
+            return N('un', 'delete', a, e.b, [e])
+        if s == 'new':                                                 # C++: new T, new T[n], new T(a, b). Kept whole: nothing in it is edited
+            self.next()
+            while self.peek() in self.types or self.peek() == '*' or self.toks[self.i][0] == 'id' and self.peek(1) in ('[', '(', '*', ';', ')', ','):
+                self.next()
+            if self.peek() in ('[', '('):
+                self.skip()
+            return N('raw', 'new', a, self.last())
+        if s in CASTS and self.peek(1) == '<':                         # C++: static_cast<T>(e)
+            self.next()
+            while self.next()[1] != '>':
+                pass
+            ty = self.t[a:self.last()]
+            self.need('(')
+            e = self.expr()
+            self.need(')')
+            return N('cast', ty, a, self.last(), [e])
         return self.postfix()
+
+    def skip(self):
+        """Over one bracketed group"""
+        depth = 0
+        while True:
+            x = self.next()[1]
+            depth += (x in '[(')-(x in '])')
+            if not depth:
+                return
 
     def postfix(self):
         g, s, a, b = self.next()

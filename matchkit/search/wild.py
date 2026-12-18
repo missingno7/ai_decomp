@@ -70,7 +70,7 @@ class Writer:
     def __init__(self, body, types, known):
         P = Parser(body, types)
         self.tree, self.t, self.known = P.block(), P.t, known
-        self.types = sorted(types) or ['char', 'unsigned char', 'short', 'unsigned short', 'int', 'unsigned']
+        self.types = sorted(n for n in types if not isinstance(types, dict) or types[n]) or ['char', 'unsigned char', 'short', 'unsigned short', 'int', 'unsigned']
         self.nodes, self.up = list(self.tree.walk()), {}
         for n in self.nodes:
             for c in n.c:

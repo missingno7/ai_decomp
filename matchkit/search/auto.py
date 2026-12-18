@@ -1,6 +1,7 @@
 """Write the template from one body: every local, loop, branch and statement gets the other forms a programmer could have written.
 
     text = template(body, types={'s16': 's16', 'byte': 'u8'})          types: typedefs of the project as s8 u8 s16 u16 s32 u32
+                                                                       a name with None is a type that is no integer, such as a class
     run(Problem, args, text, start=True)                               begin at the body itself
 
 The name of a choice begins with its kind, so a caller can say which kinds are likely: settings={'likely': {'loop': 5, 'order': 0}}.
@@ -60,10 +61,11 @@ class Auto:
             raise ValueError('preprocessor lines in the body')
         if re.search(r'~~|\[\[', self.t) or any('||' in s for s in re.findall(r'"(?:\\.|[^"\\\n])*"', self.t)):
             raise ValueError('~~, [[ or a string with || in the body')
+        names, types = types, {n: c for n, c in types.items() if c}     # a name without a class is a type for the parser only: a struct, a C++ class
         self.classes = {**CLASSES, **types}
         wide = {} if re.search(r'\bint\b', self.t) or not re.search(r'\blong\b', self.t) else {'s32': 'long', 'u32': 'unsigned long'}
         self.spelled = {**SPELLED, **wide, **{c: n for n, c in reversed(types.items())}}
-        self.tree = Parser(self.t, types).block()
+        self.tree = Parser(self.t, names).block()
         self.count, self.memo, self.merged, self.moves, self.kept = 0, {}, {}, 0, []
         self.place, self.before, self.value = collections.defaultdict(list), collections.defaultdict(list), {}
         self.survey()
