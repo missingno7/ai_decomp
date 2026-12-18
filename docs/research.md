@@ -6,6 +6,28 @@ engine works is in [evolutionary-matching.md](evolutionary-matching.md). Written
 **Before building something, estimate its gain with an oracle or a small controlled experiment.** Write down when to stop before the start.
 Say which kind of number it is: an upper bound, an approximate oracle, or a measured result.
 
+## Best-version facts and Watcom calibration (2026-12-18)
+
+The score can trade a wrong reference against byte gains. Reports now label each retained best using
+`told()` and expose the first retained best with no differences as `faithful`; this does not change ranking.
+`tests/test_solve.py` controls a wrong call with zero differing bytes against a faithful body with a remaining byte difference.
+
+Supported synthetic failure: Watcom 10.6 (`b533dd0b...`, `-zq -oaxt -s -5r -fpc`), a named
+`#pragma aux f parm [esi] value [edi]` followed by `int f(int x) { return use(x)+1; }`.
+Both renamed batch layouts reproduce 0 of 10 copies: the pragma applies to `f`, so copies use the
+default registers. Compiling each version in place preserves the convention and reaches `solve()`.
+The 70% rule still selects ordinary batches; failing both layouts selects the serial fallback.
+The synthetic test also runs on 9.5. Local numeric-array and string-initializer examples reproduced
+in both layouts on 10.6; these probes did **not** establish the cause of the reported
+`INIT_AFFICHE_ECRAN_OPTIONS` failure. Only that body and the toolchain configuration were read in
+the Rayman working tree; no project campaign or scripts were run, and that working tree is not pinned evidence.
+
+Real-unit refind control: exported `lameduke_recon@d597cc2:src/game/sector.c`, Watcom 9.5,
+`-4r -s -otexan -oe=3000`, jobs=1, 1,000 versions / 0.3 minutes per arm. `doanimations` found after
+180 versions, `setanimation` after 48; **2 of 2 found, 0 of 2 missing-alternative controls confirmed**.
+`operateactivators` did not yield a puzzle. These validate the normal batch path, not the serial fallback
+on a real function; the fallback has the synthetic search control above.
+
 ## Answer in short
 
 1. **What limited the search was which edits it can write, not which it tries first.** New edits solved 120 of 442 past fixes that nobody had

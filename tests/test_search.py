@@ -335,6 +335,8 @@ class Driver(unittest.TestCase):
     def test_small_space_ends(self):
         r = driver.run(Small, (), '[[a~~b]][[c~~d~~e]]', jobs=1)
         self.assertEqual((r.versions, r.finished), (6, 'every version in reach has been tried'))
+        self.assertEqual(r.best_facts, [None]*len(r.best))
+        self.assertIsNone(r.faithful)
 
     def test_patience(self):
         r = driver.run(Planted, (), PLANTED.replace('[[', '[[zzz~~', 1), jobs=1, patience=1500, versions=9000)

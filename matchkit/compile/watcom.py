@@ -5,7 +5,7 @@ file. So declarations, pragmas and inline helpers before it stay the same, and c
 
 Measured against separate builds: Watcom 9.5, 176 of 176 changed versions in Lame Duke and all 25 open functions
 (tools/probes/watcom.py). Watcom 10.6, 188 of 189 and 1,330 of 1,392 functions in Rayman. The layout is checked again for
-every function at the start, and a function for which no layout agrees with the normal build is refused.
+every function at the start. If neither batch layout agrees, versions are compiled individually in place.
 
 A version may hold several functions, such as a helper and the caller that expands it:
 
@@ -305,7 +305,8 @@ class Functions(Compared):
         """Choose the layout in which copies of the current functions equal the functions in place.
 
         Watcom 11.0 compiles a few copies of some functions differently, depending on their place in memory: 8 of 60 for
-        one function of MDK, 1 to 3 of 60 for others. A wrong layout fails for every copy. So most copies have to agree."""
+        one function of MDK, 1 to 3 of 60 for others. A wrong layout fails for every copy. So most copies have to agree.
+        If neither layout passes, compile one complete version per file under its original names (step=1)."""
         reasons, n = [], 10
         for self.layout in self.layouts:
             got = self.batch([self.start()]*n)
@@ -317,7 +318,12 @@ class Functions(Compared):
             if self.steady >= .7:
                 return
             reasons.append(f'{self.layout}: {sorted(x for x in good if good[x] < .7*n)} differ from the normal build')
-        raise ValueError('batching does not reproduce this function. '+'; '.join(reasons))
+        self.layout, self.most, self.step, self.steady = 'single', 1, 1, 1.
+        self.calibration = '; '.join(reasons)
+
+    def needs(self, name, parts):
+        # A normal TU build can depend on any edited function, including shared return tails.
+        return tuple(sorted(parts)) if self.layout == 'single' else super().needs(name, parts)
 
     def agrees(self, copy, name):
         """The copy ends with its segment. The function in place may be followed by filler or the switch table of the next one."""
@@ -366,6 +372,18 @@ class Functions(Compared):
 
     def batch(self, texts, wanted=None):
         """{index: {function: Code}} of the versions that compile. wanted: {index: the functions that are asked for}, else all."""
+        if self.layout == 'single':
+            out = {}
+            for i, text in enumerate(texts):
+                if obj := self._object(self.full(text)):
+                    codes = {n: self.code(obj, n) for n in self.names}
+                    if all(codes.values()):
+                        out[i] = {}
+                        for n, c in codes.items():
+                            data = trim(c.data, len(self.target[n].data)) if n in self.target else c.data
+                            out[i][n] = Code(data, tuple(r for r in c.refs if r[0] < len(data)),
+                                            tuple(o for o in c.unknown if o < len(data)))
+            return out
         out, todo = {}, [(i, sections(t, self.names)) for i, t in enumerate(texts)]
         if wanted:
             todo = [(i, {n: parts[n] for n in {m for w in wanted[i] for m in self.needs(w, parts)}}) for i, parts in todo]

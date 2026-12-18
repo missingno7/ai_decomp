@@ -18,7 +18,9 @@ Commit here first, then give the project a pinned copy. `check` reports edits in
 python tools/share.py copy D:\Prog\some_recon\tools
 ```
 
-Check the unit. A refused function cannot be searched this way.
+Check the unit. If neither Watcom batch layout reproduces at least 70% of the current copies,
+`Functions` uses `layout='single'`: one complete version per compiler run, in its original place and
+under its original name. This is slower; the threshold for using batches is unchanged.
 
 ```powershell
 python tools/probes/watcom.py layout C:\tools\watcom-9.5b\BINNT\WCC386.EXE src\game.c --flags="-4r -s" --include src
@@ -45,6 +47,10 @@ if __name__ == '__main__':                                  # the workers import
   itself and its helpers, the score of each stays visible in `Result.parts`, and `hold` names helpers that have to stay exact.
 - Pass `free=` for functions of the file that do not match yet. All others are protected.
 - A reported version still goes through the project's gate.
+- `Report.best_facts` parallels `best`: a nonempty string gives `told()` differences (another program),
+  `''` means none found, and `None` means unchecked. `Report.faithful` is the first retained best row
+  `(Result, genome, text)` with no such differences, or `None`. Write `r.faithful[2]` when available.
+  Search scores and ordering are unchanged. These facts cover calls, globals and constants, not equivalence or acceptance.
 
 **Visual C++** works the same way with `matchkit.compile.msvc`. `target(image, address, size)` reads the wanted code from the
 PE file, `places` maps symbols to their known addresses, and `also` protects a second image that is built from the same source.

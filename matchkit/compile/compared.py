@@ -141,3 +141,10 @@ class Compared(Problem):
             refs = {k: v for k, v in want.refs if equal and not any(k in r and same_reference(v, r[k]) for r in equal)}
             out += [f'  +{k:04x} no version refers to {v}' for k, v in list(refs.items())[:8]]
         return '\n'.join(out)
+
+    def facts(self, texts):
+        texts = list(texts)
+        places = {a: n for n, a in sorted((self.places_of or {}).items(), reverse=True)}
+        return {texts[i]: '; '.join(f'{n}: {why}' for n, want in self.target.items()
+                                   if (why := told(want, codes[n], self.frame, places)))
+                for i, codes in self.batch(texts).items() if self.target.keys() <= codes.keys()}

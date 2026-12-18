@@ -3,12 +3,14 @@ import hashlib
 import os
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
     from matchkit.compile import watcom as W
     from matchkit.solve import check, family, solve
+    from matchkit.search import driver
 except ImportError:                                                    # capstone is not installed
     W = None
 
@@ -61,6 +63,43 @@ class Process(unittest.TestCase):
             with self.subTest(new):
                 self.assertIn(said, (got := check(self.cc, self.right.replace(old, new) if old else self.right, 'place', self.target)))
                 self.assertTrue(said or not got, got)
+
+    def test_each_kept_best_has_facts_and_a_faithful_choice(self):
+        source = 'extern void other(int, int);\n'+self.right
+        _, b, e = W.functions(source)['place']
+        wrong = source[b:e].replace('put(a, n)', 'other(a, n)')
+        faithful = source[b:e].replace('tab[k]', 'tab[k + 2]')
+        template = '[['+wrong+'~~'+faithful+']]'
+        args = (self.cc, source, ['place'], {'place': self.target('place')})
+        r = driver.run(W.Functions, args, template, minutes=.1, jobs=1)
+        self.assertEqual(len(r.best_facts), len(r.best))
+        self.assertTrue(r.best_facts[0], r.best_facts)
+        self.assertEqual(r.best[0][0].bytes, 0)                         # a wrong call can beat a faithful body
+        self.assertIn('other(a, n)', r.best[0][2])
+        self.assertIsNotNone(r.faithful, r.best_facts)
+        self.assertEqual(r.best_facts[r.best.index(r.faithful)], '')
+        self.assertEqual(r.faithful[2], faithful)
+        self.assertIn('another program', str(r))
+        self.assertIn('no told() differences', str(r))
+
+    def test_nonreproducing_batch_searches_in_place(self):
+        source = ('extern int use(int);\n#pragma aux f parm [esi] value [edi]\n'
+                  'int f(int x) { return use(x)+1; }\n')
+        cc = replace(self.cc, flags=('-zq', '-oaxt', '-s', '-5r', '-fpc'))
+        target = W.compiled_target(cc, source, ['f'])
+        p = W.Functions(cc, source, ['f'], target)
+        self.assertEqual((p.layout, p.step), ('single', 1))
+        self.assertIn('differ from the normal build', p.calibration)
+        good = p.start()
+        bad = good.replace('+1', '+2')
+        got = p.evaluate([good, bad, '{ invalid syntax; }'])
+        self.assertEqual(set(got), {good, bad})
+        self.assertEqual(got[good].score, 0)
+        self.assertGreater(got[bad].score, 0)
+        r = solve(cc, source, 'f', target.get, minutes=.05, jobs=1, report=lambda _: None)
+        self.assertTrue(r.exact, str(r))
+        self.assertEqual(len(r.best_facts), len(r.best))
+        self.assertIsNotNone(r.faithful)
 
     def test_parts_are_compiled_once(self):
         """A version that changes one caller costs one caller, and a helper that has to stay exact is checked first"""

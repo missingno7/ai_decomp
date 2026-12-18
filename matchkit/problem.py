@@ -29,6 +29,10 @@ class Problem:
         """What none of these versions reached, for whoever writes the next template. The best version comes first."""
         return ''
 
+    def facts(self, texts):
+        """{text: told() differences from the target}. Empty string: none found; absent: unchecked."""
+        return {}
+
     def blame(self, text):
         """{line of this version, from 0: how much of the difference its code shows}. {}: not known."""
         return {}

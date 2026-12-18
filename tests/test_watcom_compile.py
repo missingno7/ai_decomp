@@ -271,8 +271,11 @@ long late(long a,
         target = W.compiled_target(self.cc, source, ['early', 'late'])
         p = W.Functions(self.cc, source, ['early', 'late'], target)
         self.assertEqual(p.evaluate([p.start()])[p.start()].score, 0)
-        with self.assertRaisesRegex(ValueError, 'E[0-9]+'):            # the reason comes from the compiler
-            W.Functions(self.cc, source.replace('long a,\n          short b)', 'a, b)\nlong a;\nshort b;'), ['early', 'late'], target)
+        # Renaming the K&R definition conflicts with the generated prototype in a batch.
+        # The normal translation unit compiles, so it can now be searched in place.
+        p = W.Functions(self.cc, source.replace('long a,\n          short b)', 'a, b)\nlong a;\nshort b;'), ['early', 'late'], target)
+        self.assertEqual(p.layout, 'single')
+        self.assertIn(p.start(), p.evaluate([p.start()]))
 
     def test_what_may_follow_in_place(self):
         ends = W.Functions.ends
@@ -307,8 +310,9 @@ long late(long a,
                 if right:
                     self.assertEqual(Unsteady(self.cc, SOURCE, ['target'], self.p.target).steady, .8)
                 else:
-                    with self.assertRaisesRegex(ValueError, 'does not reproduce'):
-                        Unsteady(self.cc, SOURCE, ['target'], self.p.target)
+                    p = Unsteady(self.cc, SOURCE, ['target'], self.p.target)
+                    self.assertEqual((p.layout, p.step), ('single', 1))
+                    self.assertEqual(p.evaluate([p.start()])[p.start()].score, 0)
         self.assertEqual(self.p.steady, 1)
 
     def test_a_function_renamed_by_a_macro_is_refused_with_a_reason(self):

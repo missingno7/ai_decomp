@@ -35,6 +35,8 @@ class Report:
     stall: str = ''                                                    # without a confirmed version: what none of them reached
     choices: dict = field(default_factory=dict)                        # {choice: [(text, best score or None, uses in exact versions)]}
     rounds: list = field(default_factory=list)                         # of a climb: [(stage, score)]
+    best_facts: list = field(default_factory=list)                     # parallel to best: told() differences, '' none, None unchecked
+    faithful: tuple | None = None                                      # first row of best with no told() differences; not a proof
 
     def __str__(self):
         low = self.best[0][0].score if self.best else None
@@ -43,6 +45,9 @@ class Report:
                'progress '+' '.join(f'{n}:{s:.4g}' for n, s in self.curve[-12:])]
         if len(self.starts) > 1:
             out.append('best score of each start '+' '.join(f'{s:.4g}' for s in self.starts if s is not None))
+        for i, why in enumerate(self.best_facts, 1):
+            out.append(f'best {i}: '+('facts unchecked' if why is None else
+                       f'another program, original:ours  {why}' if why else 'no told() differences'))
         for why, n in collections.Counter(r for _, r in self.rejected).most_common(3):
             out.append(f'rejected {n} times: {why}')
         for name, rows in self.choices.items():
@@ -212,6 +217,7 @@ def run(factory, args, template, minutes=5., jobs=8, seed=1, versions=None, firs
     report.objects, report.seconds = len(results), time.time()-t0
     ranked = sorted(results.values(), key=lambda r: (r[0].score, len(r[2])))
     report.best = ranked[:5]
+    _facts(here, report)
     if ranked and not report.exact:
         report.stall = here.explain([t for *_, t in ranked[:400]])
     used = [(g, T.express(dict(g), S.rng)[1]) for _, g in report.exact if g.keys() >= T.size.keys()]
@@ -247,6 +253,7 @@ def climb(factory, args, text, write, minutes=5., types=(), jobs=8, seed=1, keep
     report.finished = 'first confirmed version' if found else 'time' if C.left() <= 0 else 'nothing near helps'
     report.objects, report.seconds, report.rounds = len(results), time.time()-t0, C.rounds
     report.best = sorted(results.values(), key=lambda r: (r[0].score, len(r[2])))[:keep]
+    _facts(here, report)
     if report.best and not found:
         report.stall = here.explain([t for *_, t in sorted(results.values(), key=lambda r: (r[0].score, len(r[2])))[:400]])
     return report
@@ -270,6 +277,12 @@ def _settle(problem, rows, hits):
     """A fast layout can show a difference that the real file does not have."""
     got = problem.settle([t for r, _, t in rows if r.score])
     hits.update({t: g for _, g, t in rows if t in got and not got[t].score})
+
+
+def _facts(problem, report):
+    got = problem.facts([t for *_, t in report.best])
+    report.best_facts = [got.get(t) for *_, t in report.best]
+    report.faithful = next((row for row, why in zip(report.best, report.best_facts) if why == ''), None)
 
 
 def _confirm(problem, text, genome, report):
