@@ -40,6 +40,7 @@ A past fix is the body before a function became exact, searched in today's file.
 | Compiler context | Measured: the right body in the file and headers of the day before, 556 fixes | Enough in 455. 98 also needed changes around the body. Fixes of the context alone are not in this set |
 | Draft quality | Measured on the unread fixes by distance of the draft | Solved: 11 of 24 at a score of 5 to 30, 25 of 73 at 30 to 150, 40 of 181 above |
 | Calls, globals and constants right | Measured earlier | 112 of 413 closed against 5 of 138 |
+| Choice of the version to go on from | Oracle: 8 s of search from each of 20 guesses of the model, 356 functions | 52 solved by any of them, 38 by the four with the best score, 43 by the eight |
 | One wrong place written right | Oracle: one changed stretch of lines from the known answer, then 24 s of search. 176 seen fixes that no search solves | 31 exact at once, 66 after the search. With two places 93 |
 
 **Limits.** The oracle follows one known source greedily. It shows that this source is not reached by single steps that each come nearer. It does
@@ -131,6 +132,46 @@ not show that no source with the same code is reachable: 19 functions that the s
   training (the drafts of every benchmark case whose function is not tested, and drafts that models write for accepted functions), then several rounds, then Visual C++.
   **Stop when** more real examples do not move the 20 %.
 
+### A value model: which version to go on from
+- **Hypothesis.** The score says how far the code is from the original, not how far the source is from the answer, so a learned estimate of what a version will lead to
+  would pick better starts than the score. *The decision that exists today:* which of the model's guesses get the search (`places.py take`).
+- **How misleading is the score?** `tools/probes/history.py path`: the stretches of lines that a fix changed are its places, and every set of right ones is compiled. 427 fixes of
+  Rayman with at most 9 places:
+
+| Way from the draft to the answer | Fixes |
+|---|---|
+| One place | 117 |
+| The score never rises, one place at a time | 161 |
+| Two at a time | 101 |
+| Three at a time | 21 |
+| Has to get worse | 27 |
+
+  One right place alone makes the score better in 476 cases, leaves it in 153, makes it worse in 237 and does not compile in 469. Two versions of a fix with another number of places
+  left are ordered wrongly by the score in 15 % of the pairs (median), in 32 % or more for a quarter of the fixes. But of 80 seen fixes with a way that never rises, the search solved
+  31: it cannot write the places, wherever the score points.
+- **What would a perfect choice be worth?** `places.py take --candidates 20 --every`: the search runs 8 s from each of 20 guesses with different code, the 10 best by score and 10 drawn
+  from the rest. Functions solved when the k best get the search:
+
+| Chosen by | Rayman, 249 functions: k = 1, 2, 4, 8 | MDK, 107, not looked at before: k = 1, 2, 4, 8 |
+|---|---|---|
+| Score | 19, 22, 27, 31 | 8, 8, 11, 12 |
+| How often the model guessed it | 6, 15, 19, 29 | |
+| Calls, globals and constants that differ, then score | 21, 23, 29, 36 | 7, 7, 10, 11 |
+| Logistic regression, 17 features | 16, 23, 26, 29 (functions held out) | 8, 9, 11, 12 (trained on Rayman) |
+| Boosted trees, ranking | 14, 17, 23, 29 | 8, 8, 8, 11 |
+| Any of the 20 | 39 | 13 |
+
+  A guess at the first place by score leads to a match in 7.6 % of the functions, one below the tenth place in 0.9 %. In 28 % of the pairs of one function the guess that leads to a
+  match has the worse score (Rayman), in 16 % on MDK.
+- **Result.** The choice matters on Rayman (39 against 27 with four starts) and hardly on MDK (13 against 11). No rule and no learned order beats the score on functions it has not
+  seen: the rule that won on Rayman lost on MDK, and 88 guesses that lead to a match in 39 functions are too few to learn from. Starting from more guesses gets what a perfect choice
+  would get, for seconds of processor time: 8 starts instead of 4 gave 31 against 27 and 12 against 11.
+- **Limits.** One seed and 8 s for each start, so "does not lead to a match" means within that. Guesses of one model in one round, behind a search that had already failed.
+  Versions inside a climb or a population were not compared this way; the first table says a tenth of the fixes would need it.
+- **Decision.** No value model now. The score stays the selector, and when processor time is free the search starts from more candidates. **Again when** candidates are expensive
+  to follow up, such as several drafts of a reasoning model for one function, or when thousands of continuations with their outcome exist: then train on those, with whole
+  projects held out.
+
 ### A general local model that rewrites the whole function
 - **Method.** Qwen2.5-Coder-7B-Instruct, untrained, 48 rewrites for each of 187 seen cases that the first version of the wider edits had left, from the draft and the difference of the listings.
 - **Result.** 3 exact, 14 after a climb of 40 s, 6 of them that no search had. 20 % of the answers compile, 1.8 % are nearer than the draft. 2,000 tokens a second.
@@ -157,7 +198,7 @@ What is left there is the order of stack places and large functions with helpers
 | Start | The model inside the climb, several rounds, and the same for Visual C++ with Blood II's accepted functions | One round behind the search already gave 28 of 319 | Blood II's accepted functions give too few examples that compile alone |
 | Start | Compile source of that time with each compiler to get examples before a game has matches | The model lost nothing between Watcom 9.5b and 10.6 on made mistakes | Real mistakes do not transfer |
 | Simplify | The sweep stage, the learned order and the pair stage of `sweep.py` | The climb replaced them for one function; they still run for several functions at once | The climb loses on helpers with their callers |
-| Postpone | Networks that rank or pick, recording of searches, larger models | Perfect picking adds about 1 in 100; the gap is in the data, not in the size | Edits of a function take minutes, or an oracle reaches clearly more than the search |
+| Postpone | Networks that rank, pick or estimate the value of a version, recording of searches, larger models | Perfect picking of edits adds about 1 in 100, and the score picks starts as well as anything learned; the gap is in the data, not in the size | Edits of a function take minutes, or an oracle reaches clearly more than the search |
 | Postpone | Hercules' 711 | 48 are free. The rest is the data layout | The project wants its data recovered anyway |
 | Stop | Tuning populations, more seeds, longer runs on the same open functions | Everything a climb solves it solves in half a minute | |
 

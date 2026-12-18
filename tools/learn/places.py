@@ -7,7 +7,8 @@
       the wrong places of the best text and of the draft, for every case that RESULT (of history.py run) did not solve
   python tools/learn/places.py take  CASES/cases.json RESULT.json ANSWERS.json OUT.json [--seconds 40]
       compile the guesses, climb from the best four, and count. ANSWERS: {"rows": the rows of ask with "out": [text]}; without rows it is
-      the control, the same time for the search alone
+      the control, the same time for the search alone. --candidates 20 --every searches from each of the best 20 for --seconds and says
+      which of them lead to a match: what a perfect choice of the candidate would be worth
 
 CASES is what tools/probes/history.py make writes. A place is the smallest run of statements that holds the source lines of a stretch of
 differing instructions, found with the line numbers of -d1. Its example is
@@ -169,32 +170,6 @@ def plain(text, write):
     return T.express(T.first(), random.Random(1))[0]
 
 
-def renamed(draft, right, types):
-    """The draft with the names that the same locals have in the right text"""
-    def words(t):
-        return re.findall(r'[A-Za-z_]\w*|\S', t)
-
-    def local(t):
-        return {it.op[0] for n in Parser(t, types).block().walk() if n.k == 'decl' for it in n.c}
-    try:
-        la, lb = local(draft), local(right)
-    except (ValueError, IndexError):
-        return draft
-    a, b, votes = words(draft), words(right), collections.Counter()
-    m = difflib.SequenceMatcher(None, ['L' if x in la else x for x in a], ['L' if x in lb else x for x in b], autojunk=False)
-    for i, j, n in m.get_matching_blocks():
-        votes.update((a[i+k], b[j+k]) for k in range(n) if a[i+k] in la and b[j+k] in lb)
-    to, used = {}, set()
-    for (x, y), _ in votes.most_common():
-        if x not in to and y not in used:
-            to[x] = y
-            used.add(y)
-    to.update({x: x+'_o' for x in la-to.keys() if x in used})
-    if not to:
-        return draft
-    return re.sub(r'(?<![\w.>])(?:'+'|'.join(sorted(map(re.escape, to), key=len, reverse=True))+r')\b', lambda m: to[m[0]], draft)
-
-
 def broken(body, cfg, rng, known):
     """The body after one to four edits of the template or of wild.py"""
     text = body
@@ -229,7 +204,7 @@ def examples(job):
         cfg, args, p, name, head, body = setup(case, cfg)
         write, known = writer(cfg), wild.clues(p.source, {}, head)
         right = plain(body, write)
-        drafts = [('real', renamed(strip_comments(case['before']), body, cfg['types']))] if case.get('before') else []
+        drafts = [('real', history.renamed(strip_comments(case['before']), body, cfg['types']))] if case.get('before') else []
         drafts += [('made', broken(body, cfg, rng, known)) for _ in range(2*each)]
     except (ValueError, KeyError, IndexError, OSError) as error:
         return [], collections.Counter({f'{type(error).__name__}: {error}'[:60]: 1})
@@ -302,7 +277,7 @@ def ask(job):
 
 
 def take(job):
-    row, answers, case, cfg, seconds = job
+    row, answers, case, cfg, seconds, most, every = job
     out = dict(function=row['function'], solved=False, guesses=sum(len(q.get('out', ())) for q in answers))
     try:
         cfg, args, p, name, _, _ = setup(case, cfg)
@@ -313,16 +288,20 @@ def take(job):
         out.update(distinct=len(texts), compiled=len(got), best=rows[0][0] if rows else None)
         exact = next((t for s, t in rows if not s and p.confirm(t) is None), None)
         starts, keys = [], set()
-        for s, t in rows:                                              # the best four with different code
-            if got[t].key not in keys and len(starts) < 4:
+        for s, t in rows:                                              # the best ones with different code
+            if got[t].key not in keys and len(starts) < most:
                 keys.add(got[t].key)
                 starts.append(t)
         starts = starts or [case['before'], row.get('text') or case['before']]      # the control
-        for t in () if exact else starts:
-            r = driver.climb(watcom.Functions, args, t, writer(cfg), seconds/len(starts)/60, cfg['types'], jobs=1, seed=7)
+        leads = []                                                     # places among the candidates that lead to a match
+        for k, t in enumerate(starts if every or not exact else ()):
+            r = driver.climb(watcom.Functions, args, t, writer(cfg), (seconds if every else seconds/len(starts))/60, cfg['types'], jobs=1, seed=7)
             if r.exact:
-                exact = r.exact[0][0]
-                break
+                exact = exact or r.exact[0][0]
+                leads.append(k)
+                if not every:
+                    break
+        out['leads'] = leads
         out.update(solved=bool(exact), text=exact or '', by='' if not exact else 'guess' if exact in got else 'guess and climb' if texts else 'climb')
     except (ValueError, KeyError, IndexError, OSError) as error:
         out['error'] = f'{type(error).__name__}: {error}'[:120]
@@ -338,6 +317,8 @@ def main():
     ap.add_argument('--without', type=Path, help='names of functions to leave out')
     ap.add_argument('--real', type=Path, help='names of cases whose draft is an example too')
     ap.add_argument('--seconds', type=float, default=40)
+    ap.add_argument('--candidates', type=int, default=4, help='guesses with different code that the search starts from')
+    ap.add_argument('--every', action='store_true', help='search from every candidate for --seconds each')
     ap.add_argument('--jobs', type=int, default=8)
     a = ap.parse_args()
     data = json.loads(Path(a.cases).read_text('utf-8'))
@@ -374,11 +355,14 @@ def main():
         answers = collections.defaultdict(list)
         for q in json.loads(Path(a.paths[1]).read_text('utf-8'))['rows']:
             answers[q['function']].append(q)
-        rows = pool.map(take, [(r, answers[r['function']], by[r['function']], cfg, a.seconds) for r in todo], chunksize=1)
+        rows = pool.map(take, [(r, answers[r['function']], by[r['function']], cfg, a.seconds, a.candidates, a.every) for r in todo], chunksize=1)
     Path(a.paths[2]).write_text(json.dumps(rows), 'utf-8')
     won, n = [r for r in rows if r['solved']], sum(r['guesses'] for r in rows)
     print(f"{len(rows)} open functions: {len(won)} solved, {sum(r['by'] == 'guess' for r in won)} of them by a guess alone. {n} guesses, "
           f"{sum(r.get('compiled', 0) for r in rows)} compiled, errors {sum('error' in r for r in rows)}")
+    if a.every:
+        print('solved when the search starts from the best 1, 2, 4, 8 by score, and from all:',
+              *(sum(any(k < n for k in r.get('leads', ())) for r in rows) for n in (1, 2, 4, 8, a.candidates)))
 
 
 if __name__ == '__main__':

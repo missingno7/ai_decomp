@@ -308,3 +308,12 @@ result = "3 closed, the trained model 24 on the same functions, the search alone
 outcome = "failed"
 refs = ["tools/learn/places.py"]
 retry_if = "The similar place is a whole accepted function shown to a reasoning model, not a change of tokens"
+
+[[tried]]
+id = "value-of-a-version"
+idea = "Learn which version is worth searching on from, instead of taking the one whose code is nearest to the original"
+scope = "Watcom 10.6 and 11.0, 356 past fixes of Rayman and MDK that the search had left, 20 guesses of a model for each, 8 s of search from each"
+result = "The best four by score solve 38, any of the 20 solves 52. Logistic regression and boosted trees on 17 features solve fewer than the score on functions held out, and a rule that won on Rayman lost on MDK. Eight starts instead of four solve 43"
+outcome = "failed"
+refs = ["tools/learn/places.py", "tools/probes/history.py"]
+retry_if = "Candidates are expensive to follow up, such as several drafts of a reasoning model, or thousands of continuations with their outcome exist"

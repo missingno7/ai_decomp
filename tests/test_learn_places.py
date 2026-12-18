@@ -52,8 +52,8 @@ class Places(unittest.TestCase):
     def test_locals_take_the_names_of_the_right_text(self):
         draft = '{ int x, y; x = first(); y = x + 1; use(y); }'
         right = '{ int count, next; count = first(); next = count + 1; use(next); }'
-        self.assertEqual(places.renamed(draft, right, ()), right)
-        self.assertEqual(places.renamed('{ f(g); }', right, ()), '{ f(g); }')
+        self.assertEqual(places.history.renamed(draft, right, ()), right)
+        self.assertEqual(places.history.renamed('{ f(g); }', right, ()), '{ f(g); }')
 
 
 if __name__ == '__main__':

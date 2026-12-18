@@ -4,6 +4,7 @@
   python tools/probes/history.py make CASES FOLDER REPO COMMIT - --any --tools TOOLS.json
   python tools/probes/history.py run CASES/cases.json [--seconds 60] [--half tune|test] [--only climb|population] [--out RESULT.json]
   python tools/probes/history.py show RESULT.json RESULT.json ...
+  python tools/probes/history.py path CASES/cases.json            does the score lead from the draft to the answer?
 
 make reads a local repository with git show and git archive only. It expects config/units.json with a status for each function, as
 rayman_recon and lameduke_recon have it: {"units": {name: {"source", "profile", "functions": {name: {"status"}}}}}. Of a function that became
@@ -16,10 +17,16 @@ Folders in include are relative to the exported tree or absolute.
 
 run: one process for each case, the same time for each. `tune` and `test` are fixed halves. Change the search while looking at one, and
 measure once on the other. show compares runs on the cases that all of them have, and names what one solves and another does not.
+
+path takes the stretches of lines that a fix changed as its places and compiles every set of right ones. It says whether a way exists on which the
+score never rises, how often one right place alone looks worse, and how often the score orders two versions against the number of places left.
 """
 import argparse
+import collections
+import difflib
 import hashlib
 import io
+import itertools
 import json
 import multiprocessing
 import re
@@ -33,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from matchkit.compile import repairs_watcom, watcom                    # noqa: E402
 from matchkit.compile.source import functions                          # noqa: E402
 from matchkit.search import auto, driver                               # noqa: E402
-from matchkit.search.csyntax import strip_comments                     # noqa: E402
+from matchkit.search.csyntax import Parser, strip_comments             # noqa: E402
 
 
 def git(repo, *args):
@@ -153,6 +160,100 @@ def solve(job):
         return dict(function=case['function'], source=case['source'], solved=False, score=None, versions=0, seconds=0, text='', error=str(error)[:200])
 
 
+def renamed(draft, right, types):
+    """The draft with the names that the same locals have in the right text"""
+    def words(t):
+        return re.findall(r'[A-Za-z_]\w*|\S', t)
+
+    def local(t):
+        return {it.op[0] for n in Parser(t, types).block().walk() if n.k == 'decl' for it in n.c}
+    try:
+        la, lb = local(draft), local(right)
+    except (ValueError, IndexError):
+        return draft
+    a, b, votes = words(draft), words(right), collections.Counter()
+    m = difflib.SequenceMatcher(None, ['L' if x in la else x for x in a], ['L' if x in lb else x for x in b], autojunk=False)
+    for i, j, n in m.get_matching_blocks():
+        votes.update((a[i+k], b[j+k]) for k in range(n) if a[i+k] in la and b[j+k] in lb)
+    to, used = {}, set()
+    for (x, y), _ in votes.most_common():
+        if x not in to and y not in used:
+            to[x] = y
+            used.add(y)
+    to.update({x: x+'_o' for x in la-to.keys() if x in used})
+    if not to:
+        return draft
+    return re.sub(r'(?<![\w.>])(?:'+'|'.join(sorted(map(re.escape, to), key=len, reverse=True))+r')\b', lambda m: to[m[0]], draft)
+
+
+def path(job):
+    """(places, kind of the way from the draft to the answer, [(places left, score)]) for one case, or None"""
+    case, cfg = job
+    cfg = {**cfg, **case.get('cfg', {})}
+    try:
+        p = watcom.Functions(*problem(case, cfg))
+    except (ValueError, OSError):
+        return None
+    _, b, e = p.places[case['function']]
+    right = strip_comments(p.source[b:e])
+    old = renamed(strip_comments(case['before']), right, cfg['types'])
+    a, b = ([line for line in t[t.index('{'):].split('\n') if line.strip()] for t in (old, right))
+    ops = [o for o in difflib.SequenceMatcher(None, *([re.sub(r'\s+', '', x) for x in t] for t in (a, b)), autojunk=False).get_opcodes() if o[0] != 'equal']
+    n = len(ops)
+    if not 1 <= n <= 9:
+        return None
+
+    def text(which):
+        rows = list(a)
+        for k in sorted(which, reverse=True):
+            _, i, j, u, v = ops[k]
+            rows[i:j] = b[u:v]
+        return '\n'.join(rows)
+    sets = [frozenset(c) for k in range(n+1) for c in itertools.combinations(range(n), k)]
+    try:
+        got = p.evaluate([text(w) for w in sets])
+    except (ValueError, AttributeError):                               # a set of lines that is no function any more
+        return None
+    score = {w: got[text(w)].score for w in sets if text(w) in got}
+    full = frozenset(range(n))
+    if frozenset() not in score or score.get(full, 1) > .6:            # the lines alone do not give the answer
+        return None
+
+    def reached(step):
+        seen, todo = {frozenset()}, [frozenset()]
+        while todo:
+            w = todo.pop()
+            for add in (x for k in range(1, step+1) for x in itertools.combinations(sorted(full-w), k)):
+                v = w | set(add)
+                if v in score and v not in seen and score[v] <= score[w]:
+                    seen.add(v)
+                    todo.append(v)
+        return full in seen
+    kind = 'one place' if n == 1 else next((f'never worse, {k} at a time' for k in (1, 2, 3) if reached(k)), 'has to get worse')
+    alone = [score.get(frozenset([k])) for k in range(n)]
+    return n, kind, [(n-len(w), s) for w, s in score.items()], [None if s is None else (s > score[frozenset()]+.4)-(s < score[frozenset()]-.4) for s in alone]
+
+
+def paths(a):
+    """Does the score lead from the draft to the answer? Every set of the places that a fix changed is compiled."""
+    data = json.loads(Path(a.paths[0]).read_text('utf-8'))
+    with multiprocessing.Pool(a.jobs, maxtasksperchild=8) as pool:
+        rows = [r for r in pool.map(path, [(c, data['config']) for c in data['cases'][:a.most or None]], chunksize=1) if r]
+    kinds, alone, shares = collections.Counter(k for _, k, _, _ in rows), collections.Counter(x for *_, v in rows for x in v), []
+    for n, _, points, _ in rows:
+        if n < 2:
+            continue
+        pairs = [(m < n) != (s < t) for (m, s), (n, t) in itertools.combinations(points, 2) if m != n and abs(s-t) > .4]
+        shares += [sum(pairs)/len(pairs)] if pairs else []
+    print(f'{len(rows)} fixes of at most 9 places whose changed lines give the answer')
+    for kind, n in sorted(kinds.items()):
+        print(f'  {n:4} {kind}')
+    print(f'one right place alone: better {alone[-1]}, the same {alone[0]}, worse {alone[1]}, does not compile {alone[None]}')
+    shares.sort()
+    print('two versions with another number of places left: the score points the wrong way in '
+          f'{shares[len(shares)//2]:.0%} of the pairs of a fix with several places (median), in {shares[3*len(shares)//4]:.0%} or more for a quarter of them')
+
+
 def half(case):
     return 'tune' if zlib.crc32(case['function'].encode()) % 2 else 'test'
 
@@ -181,7 +282,7 @@ def compare(runs):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('mode', choices=('make', 'run', 'show'))
+    ap.add_argument('mode', choices=('make', 'run', 'show', 'path'))
     ap.add_argument('paths', nargs='+')
     ap.add_argument('--flags', default='')
     ap.add_argument('--profile', action='append')
@@ -200,7 +301,7 @@ def main():
     a = ap.parse_args()
     if a.mode == 'show':
         return compare({Path(p).stem: json.loads(Path(p).read_text('utf-8')) for p in a.paths})
-    (make if a.mode == 'make' else run)(a)
+    (make if a.mode == 'make' else paths if a.mode == 'path' else run)(a)
 
 
 if __name__ == '__main__':
