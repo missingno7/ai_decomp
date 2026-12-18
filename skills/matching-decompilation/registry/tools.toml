@@ -583,7 +583,7 @@ arch = ["x86-32"]
 compiler = ["watcom"]
 refs = ["tools/probes/drafts.py", "tools/probes/history.py"]
 tests = ["tests/test_drafts.py"]
-evidence = "27 past fixes of Rayman and MDK, 162 runs of one model: with eight or more bodies before, 3 of 11 matched from the earlier body and 6 to 7 without it or simplified first. One fresh draft and 60 s of search matched 14 of 27, the earlier body with that search 5"
+evidence = "27 past fixes of Rayman and MDK, 162 runs of one model: with eight or more bodies before, 3 of 11 matched from the earlier body and 6 to 7 without it or simplified first. One fresh draft and 60 s of search matched 14 of 27, the earlier body with that search 5. With a project's adapter on Visual C++ 5 (Blood II, twelve past fixes): 6 to 7 fresh first tries exact, 11 after 30 tries"
 limits = "One model and effort, two Watcom projects, cases that were closed once from that body. The answer exists elsewhere on the disk: a run counts only after `audit` named no path outside its folder. Session files of the Codex CLI only"
 control = "The earlier body alone with the same search, and arm A with the same tries. `emptied` is tested: the tree of a worker has no body of its function"
 

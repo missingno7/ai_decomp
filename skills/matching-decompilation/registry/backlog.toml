@@ -255,6 +255,14 @@ checked = "code"
 risk = "Read from the project's report of its hits, not from minimal edits. One of the eight added double casts that its own agent calls implausible"
 
 [[backlog]]
+id = "visual-c-versions"
+what = "On Visual C++ 5 the search tries 774 versions a minute where Watcom tries 8,092, and solves 27 of 190 past fixes against 166 of 556. Make a version cheaper there, and add edits about the weight and size of locals: the order of declarations moves nothing. Seven bodies still do not parse: a template type as a local, ::operator new, __asm"
+source = "matchkit/compile/msvc.py"
+missing_in = ["blood2_recon"]
+checked = "tests"
+risk = "Four times the time solved one more of 40, so time alone is not it"
+
+[[backlog]]
 id = "blame-by-line-numbers"
 what = "-d1 does not change the code of Watcom 9.5, 10.6 and 11.0, so its line numbers say which source line gives a wrong instruction. Put that into the packet for a model"
 source = "matchkit/compile/watcom.py"

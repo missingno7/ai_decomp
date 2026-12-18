@@ -1,7 +1,7 @@
 # What to invest in next: the research record
 
 One entry for each question about the search and about learned models. An entry is rewritten when a better measurement exists. How the
-engine works is in [evolutionary-matching.md](evolutionary-matching.md). Written 2026-12-17, the comparison of starts for a reasoning model 2026-12-18.
+engine works is in [evolutionary-matching.md](evolutionary-matching.md). Written 2026-12-17, the comparison of starts for a reasoning model and Visual C++ 2026-12-18.
 
 **Before building something, estimate its gain with an oracle or a small controlled experiment.** Write down when to stop before the start.
 Say which kind of number it is: an upper bound, an approximate oracle, or a measured result.
@@ -18,6 +18,7 @@ Say which kind of number it is: an upper bound, an approximate oracle, or a meas
 5. **A function that had many rounds is better written again than polished.** With the same 30 tries a reasoning model matched 3 of 11 such functions from the
    earlier body, and 6 or 7 when it never saw that body or had to simplify it first. One fresh draft with no feedback and a minute of search matched 7 to 9 of 16
    ordinary past fixes; the earlier body with the same search 3. Three fresh drafts mostly make the same mistakes, and combining them added nothing.
+   On Visual C++ (Blood II) half of the fresh first drafts were exact at once, and the search solved half as many past fixes as on Watcom with a tenth of the versions.
    **That is for functions somebody closed.** On the nine hardest open functions of MDK the same restart closed one, the smallest; on the other eight the stored body stayed nearer.
 
 ## The sets
@@ -273,6 +274,57 @@ draft had written: `drafts.py` does not, and should before it is used on a tree 
 
 **Look again when** another model or prompt writes drafts that differ from these (variety by design, not by a second sample), and on Visual C++.
 
+### Visual C++ 5 and C++: the same two measurements on Blood II
+
+**Why.** Everything above is Watcom C. Blood II and Hercules are Visual C++ 5, where one version costs a whole file and a compile with real headers.
+**Abandon the search there if** it solves under a tenth of past fixes; **keep the restart finding for Watcom only if** fresh drafts do clearly worse here.
+
+**Past fixes.** `blood2_recon@3db9e41`, 114 units, all C++. 435 accepted functions of `Client.exe` (`/O2`) and `Server.dll` (`/O1`) have an earlier body in git; 190 of those
+compile in today's file to other code. Targets come from the images, not from a compiled answer.
+
+| | Blood II, Visual C++ 5 | Watcom 10.6 and 11.0 |
+|---|---|---|
+| Solved in 60 s on one core | 27 of 190, 5 of them equal with a reference the project has no name for | 166 of 556 (Rayman) |
+| Versions tried in that minute, median of the unsolved | 774 | 8,092 (Rayman) |
+| Draft 30 to 150 away | 13 of 49 | 25 of 73 (the unread fixes) |
+| Draft under 30 away | 1 of 18 | 11 of 24 (the unread fixes) |
+| Four minutes on 40 that one minute left | 1 more | half a minute is enough |
+
+The parser read 84 % of the 1,787 bodies when this started: no `A::b`, `new`, `delete`, C++ casts, or a declaration in `for (`. It reads 99.5 % now. Seven cases
+were not searched because their body still does not parse (a template type as a local, `::operator new`, `__asm`).
+
+**Starts.** Twelve of the 190 by strata, 30 scored tries, the kit of `drafts.py` with Blood II's own adapter (not in this repository). No session read outside its folder.
+
+| Start | First try exact | First try, then 60 s of search | Worker, 30 tries | Median tries of the exact | Tokens to the first try, whole run (median) |
+|---|---|---|---|---|---|
+| Earlier body, no model | | 2 | | | |
+| GPT-6.3-astra high, from the earlier body | | | 12 | 3.5 | 15 k, 193 k |
+| GPT-6.3-astra high, no draft (two runs) | 7, 6 | 8, 7 | 11, 11 | 1 | 88 k and 73 k, 250 k and 194 k |
+| GPT-6.2-sol medium, no draft | 4 | | 11 | 2 | 109 k, 365 k |
+| GPT-6-luna high, no draft | 3 | | 5 | 1 | 129 k, 346 k |
+
+**What it says.**
+
+- **The restart finding carries over, more strongly.** Half of the fresh first tries are exact with no feedback at all. Past fixes here are as easy for the model as on Watcom.
+- **The search matters less here.** It solves half as many past fixes with a tenth of the versions, and after a fresh first try it adds one function in twelve. More time does not
+  repair that. Small leftovers (under 30) are where it loses most: on Visual C++ the order of declarations moves nothing, and that was most of what closed them on Watcom.
+- **The strongest model was the cheapest per match.** It used the fewest tokens for a whole run and matched most. Luna stopped after one to four tries on seven functions
+  and matched five; Sol matched eleven with half again as many tokens. This counts tokens; what each model costs against a limit is not in it.
+- **An existing first draft is still worth going on from** when a function had one body before: 12 of 12 at 3.5 tries, the cheapest row. Nine of these twelve had one.
+
+**Limits.** Twelve functions, one project, one seed. In five of them a third or more of the answer's lines also stand in a neighbour of the same file; that is what a real unit looks like, but it is not
+a function without relatives. The engine has public descendants, so recall cannot be excluded. Acceptance in Blood II also needs the other image and every neighbour; this counted the
+function alone.
+
+**What is open in Blood II** (its status file of 2026-12-17): 23 functions with a draft and a known place, the survivors of 3,682 rewrites; about 140 of `Client.exe` and `Server.dll`
+that nobody has written; 264 of the software renderer, which is Intel C and outside every tool here.
+
+**Decided.**
+
+- On Visual C++ the order is: one draft by the strongest model without the old body, one scored try; a minute of search; then the same session goes on. Polish an existing first draft instead where there is one.
+- Do not buy search time on Visual C++. What would help is cheaper versions, and edits that are about weights and sizes of locals instead of their order.
+- The kit and the benchmark for Visual C++ need a project adapter (compiler, bindings, image). They stay with the project until a second one needs them.
+
 ### A general local model that rewrites the whole function
 - **Method.** Qwen2.5-Coder-7B-Instruct, untrained, 48 rewrites for each of 187 seen cases that the first version of the wider edits had left, from the draft and the difference of the listings.
 - **Result.** 3 exact, 14 after a climb of 40 s, 6 of them that no search had. 20 % of the answers compile, 1.8 % are nearer than the draft. 2,000 tokens a second.
@@ -295,7 +347,7 @@ What is left there is the order of stack places and large functions with helpers
 | | What | Why | It would change if |
 |---|---|---|---|
 | Go on | Read the misses of each project and add the edit that was missing | 120 against 72, twice now the only thing that raised solves | Two rounds in a row add under 5 % on unread cases |
-| Start | Functions with one or two drafts behind them, and those never drafted (Blood II has 431 open): one fresh draft, the search from it, then a worker, then the search again | 14 of 27 past fixes from one draft and a minute of search | It does not carry to Visual C++, where the shared search has not been measured |
+| Start | Functions never drafted or drafted once (Blood II has about 140 unwritten in its two engine images): one draft by the strongest model, one try, a minute of search, then go on | 14 of 27 past fixes on Watcom and 8 of 12 on Visual C++ from one draft and a minute of search | The unwritten ones lack declarations and a unit, so the draft is not what limits them |
 | Once each | The same restart on functions that survived many rounds (Lame Duke's 24) | 1 of 9 on MDK's hardest, 2 to 25 minutes of a worker each | |
 | Go on | The three forms MDK's search has and `wild.py` lacks | 8 of 161 past fixes that only MDK's search solved | |
 | Start | First tries of a reasoning model on accepted functions as real mistakes for the small model: `drafts.py make --arms C1 --tries 1`, about 120 thousand tokens each | 20 % against 59 % is the gap between real and made mistakes, and 2,269 scored texts exist from 27 functions already | The 20 % does not move with five times the real examples |

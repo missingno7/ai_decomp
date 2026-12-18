@@ -41,6 +41,10 @@ the eight images (`blood2_recon@3db9e41`). It passes with the wrong constants to
 208 compiles of 26 C++ spellings with 8 flag sets, none with `repne stos`. Do that control before searching a function that
 needs assembly.
 
+**Measured on 2026-12-18** on 190 past fixes and twelve functions of Blood II: [the record](research.md#visual-c-5-and-c-the-same-two-measurements-on-blood-ii).
+The search solves 27 of 190 in a minute, half the rate on Watcom at a tenth of the versions. A fresh draft of the strongest model is exact at the first try for half of twelve
+past fixes. For Hercules that means: spend model tokens on one bounded draft for each function and not on search time, and none at all on the 711 whose code is already equal.
+
 ## Where the projects stand
 
 | | Blood II | Hercules |
