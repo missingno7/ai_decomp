@@ -117,6 +117,9 @@ Choose the category that best explains the remaining evidence.
   bodies before, 3 of 11 matched from the draft and 6 to 7 without it at the same 30 tries, though
   the draft was nearer by score. Ordinary fixes showed no difference (14 of 16 either way). Check
   calls, fields and constants of a simplified draft first: 11 of 27 had changed some.
+  Counterexample: on the nine hardest open functions of MDK (Watcom 11.0) it closed one, the
+  smallest, and left the stored bodies nearer on the other eight. Try it once for each such
+  function; it does not replace the diagnosis above.
   [Record](../../../docs/research.md#start-over-or-go-on-a-reasoning-model-with-and-without-the-earlier-body).
 - Use the earliest failing control to choose between expression, lifetime, TU context,
   per-module flags, compiler release, ABI, data ownership and linker. A failed control

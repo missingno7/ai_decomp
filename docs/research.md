@@ -18,6 +18,7 @@ Say which kind of number it is: an upper bound, an approximate oracle, or a meas
 5. **A function that had many rounds is better written again than polished.** With the same 30 tries a reasoning model matched 3 of 11 such functions from the
    earlier body, and 6 or 7 when it never saw that body or had to simplify it first. One fresh draft with no feedback and a minute of search matched 7 to 9 of 16
    ordinary past fixes; the earlier body with the same search 3. Three fresh drafts mostly make the same mistakes, and combining them added nothing.
+   **That is for functions somebody closed.** On the nine hardest open functions of MDK the same restart closed one, the smallest; on the other eight the stored body stayed nearer.
 
 ## The sets
 
@@ -68,6 +69,9 @@ not show that no source with the same code is reachable: 19 functions that the s
 
 - The version in this repository solved 166 of the 556 Rayman cases, the experiment 171, 5 and 10 only by one of them. Runs that end by the clock differ that much.
 - **Confidence.** High for Watcom C. Not tested on C++ or Visual C++, nor on open functions at length.
+- **Checked by another agent.** MDK's own rerun on its 161 past fixes (`mdk_recon@cb91cbd:research/search_bench2/REPORT.md`, the project reports it): this search 49, MDK's
+  `bsearch` 22, 14 both. The 8 that only `bsearch` solved name forms `wild.py` lacks: the loop variable after the loop in place of a constant, a cast of one operand
+  of a comparison to `double`, an `int` temporary that widens a product. Its compile needs no header copies at all: it sets `INCLUDE`.
 - **Decision.** Adopted. **Again when** a project's misses are read: each new form that closes a past fix belongs into `wild.py`.
 
 ### A learned order of single edits
@@ -251,6 +255,14 @@ picks functions on which polishing had gone badly, which favours the others, and
 two functions from run to run (C1 to C3), so only the gaps of three and more count: 3 against 6 to 7, and 3 against 7 to 9. Rayman's tree carries addresses of a console build,
 so its text may be public; asked without any input, the model said it recalls none of ten of these functions, and MDK's four behaved alike. The searches ran once.
 
+**On open functions it did not hold** (`mdk_recon@cb91cbd:research/blind/REPORT.md`, the project reports it; same model and effort, 30 tries, a fresh and a simplify arm, then
+MDK's search from each first and best text). Nine open functions that had survived many rounds: one closed, the smallest (92 bytes, exact at try 9, no search needed,
+after weeks 2 bytes short). On the other eight both arms ended 1.5 to 20 times further from the original than the stored body, and where a fresh draft differed in the
+regions the stored body has wrong, it was wrong there too. The stored bodies there are the best of hundreds of searched versions, not the body of the commit before a fix,
+and what is open is frame size, a static buffer, helpers: nothing a writer sees in the instructions. So a restart is one bounded try (2 to 25 minutes of a worker there), worth making once,
+not a way through the residue. MDK's version of the kit also removes macros that only the emptied body used, which an earlier
+draft had written: `drafts.py` does not, and should before it is used on a tree where drafts left such macros.
+
 **Decided.**
 
 - For a function that has had several rounds: do not show the model the draft, or tell it to simplify first. Run the search from its first try before it iterates,
@@ -259,8 +271,7 @@ so its text may be public; asked without any input, the model said it recalls no
 - The small model's training: real first tries with their corrections, which this kit writes at one draft's price, not templates from several drafts and not variety.
   What remains after a fresh draft is registers and stack places with the program right.
 
-**Look again when** another model or prompt writes drafts that differ from these (variety by design, not by a second sample), on Visual C++, and after a round on open
-functions, where nobody knows whether an answer of this kind exists.
+**Look again when** another model or prompt writes drafts that differ from these (variety by design, not by a second sample), and on Visual C++.
 
 ### A general local model that rewrites the whole function
 - **Method.** Qwen2.5-Coder-7B-Instruct, untrained, 48 rewrites for each of 187 seen cases that the first version of the wider edits had left, from the draft and the difference of the listings.
@@ -284,7 +295,9 @@ What is left there is the order of stack places and large functions with helpers
 | | What | Why | It would change if |
 |---|---|---|---|
 | Go on | Read the misses of each project and add the edit that was missing | 120 against 72, twice now the only thing that raised solves | Two rounds in a row add under 5 % on unread cases |
-| Start | Open functions that had several rounds: one fresh draft without the earlier body, the search from it, then a worker, then the search again | 3 against 6 to 9 of 11 on past fixes with many rounds | Lame Duke's 24 stay open after it: then it is regions and helpers, not the start |
+| Start | Functions with one or two drafts behind them, and those never drafted (Blood II has 431 open): one fresh draft, the search from it, then a worker, then the search again | 14 of 27 past fixes from one draft and a minute of search | It does not carry to Visual C++, where the shared search has not been measured |
+| Once each | The same restart on functions that survived many rounds (Lame Duke's 24) | 1 of 9 on MDK's hardest, 2 to 25 minutes of a worker each | |
+| Go on | The three forms MDK's search has and `wild.py` lacks | 8 of 161 past fixes that only MDK's search solved | |
 | Start | First tries of a reasoning model on accepted functions as real mistakes for the small model: `drafts.py make --arms C1 --tries 1`, about 120 thousand tokens each | 20 % against 59 % is the gap between real and made mistakes, and 2,269 scored texts exist from 27 functions already | The 20 % does not move with five times the real examples |
 | Start | The model inside the climb, several rounds, and the same for Visual C++ with Blood II's accepted functions | One round behind the search already gave 28 of 319 | Blood II's accepted functions give too few examples that compile alone |
 | Start | Compile source of that time with each compiler to get examples before a game has matches | The model lost nothing between Watcom 9.5b and 10.6 on made mistakes | Real mistakes do not transfer |
