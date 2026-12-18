@@ -1,7 +1,7 @@
 # What to invest in next: the research record
 
 One entry for each question about the search and about learned models. An entry is rewritten when a better measurement exists. How the
-engine works is in [evolutionary-matching.md](evolutionary-matching.md). Written 2026-12-17.
+engine works is in [evolutionary-matching.md](evolutionary-matching.md). Written 2026-12-17, the comparison of starts for a reasoning model 2026-12-18.
 
 **Before building something, estimate its gain with an oracle or a small controlled experiment.** Write down when to stop before the start.
 Say which kind of number it is: an upper bound, an approximate oracle, or a measured result.
@@ -15,6 +15,9 @@ Say which kind of number it is: an upper bound, an approximate oracle, or a meas
    unread cases that the new search had left, the same time of search alone 5. A network that picks among edits closed nothing more.
 4. **Hercules' 711 functions with equal code are a data problem, not a search problem and not bookkeeping.** 48 could be accepted with what is proven today.
    The others refer to 1,563 places in the data that nobody has proven yet.
+5. **A function that had many rounds is better written again than polished.** With the same 30 tries a reasoning model matched 3 of 11 such functions from the
+   earlier body, and 6 or 7 when it never saw that body or had to simplify it first. One fresh draft with no feedback and a minute of search matched 7 to 9 of 16
+   ordinary past fixes; the earlier body with the same search 3. Three fresh drafts mostly make the same mistakes, and combining them added nothing.
 
 ## The sets
 
@@ -23,6 +26,7 @@ Say which kind of number it is: an upper bound, an approximate oracle, or a meas
 | Seen | 275 past fixes of Rayman (`rayman_recon@f207404`), read by hand | Building and tuning |
 | Unread | The other 281 of Rayman, and 161 of MDK (`mdk_recon@7879c0a`) | Once for each decision, never read. Used once now, for the wider edits |
 | Open functions | 24 of Lame Duke, about 40 of Rayman | Campaigns only. What is left there gets harder, so never tune on it |
+| Drafts of a model | 27 of the seen fixes: 16 by strata, and the 11 whose function had eight or more bodies before. 162 runs, 2,269 scored texts | Kept outside the repositories, as real mistakes with their corrections |
 
 A past fix is the body before a function became exact, searched in today's file. `tools/probes/history.py make` writes them, for MDK with `--any`.
 
@@ -41,6 +45,7 @@ A past fix is the body before a function became exact, searched in today's file.
 | Draft quality | Measured on the unread fixes by distance of the draft | Solved: 11 of 24 at a score of 5 to 30, 25 of 73 at 30 to 150, 40 of 181 above |
 | Calls, globals and constants right | Measured earlier | 112 of 413 closed against 5 of 138 |
 | Choice of the version to go on from | Oracle: 8 s of search from each of 20 guesses of the model, 356 functions | 52 solved by any of them, 38 by the four with the best score, 43 by the eight |
+| The draft, written again by a reasoning model that never saw it | Measured, 27 seen fixes, one minute of search from the first try | 14 of 27 from one fresh draft (16 from any of three), 5 from the earlier body |
 | One wrong place written right | Oracle: one changed stretch of lines from the known answer, then 24 s of search. 176 seen fixes that no search solves | 31 exact at once, 66 after the search. With two places 93 |
 
 **Limits.** The oracle follows one known source greedily. It shows that this source is not reached by single steps that each come nearer. It does
@@ -172,6 +177,91 @@ not show that no source with the same code is reachable: 19 functions that the s
   to follow up, such as several drafts of a reasoning model for one function, or when thousands of continuations with their outcome exist: then train on those, with whole
   projects held out.
 
+### Start over or go on: a reasoning model with and without the earlier body
+
+**Hypothesis.** Work on a function piles up in its draft, and a model that sees the draft stays near it. A draft written again from the original code would be the
+better start, and several such drafts would hold alternatives that a search could combine. **Abandon if** the earlier body is as good a start at the same number of tries.
+
+**Method.** `tools/probes/drafts.py`. 27 past fixes of the seen set: 16 "ordinary" ones by strata (12 Rayman, 4 MDK; 3 that the search solves; one short and one long of
+each way from draft to answer), and all 11 others whose function had eight or more different bodies in git before it matched. For each function six runs of GPT-6.3-astra at high
+effort, each alone in a folder with the tree minus that body, the original instructions and a tool that compares a body and counts: 30 scored tries.
+
+| Arm | Starts from |
+|---|---|
+| A | The earlier body: go on from it |
+| B | The earlier body: first rewrite it as the simplest natural C, then go on |
+| C1, C2, C3 | No draft, only the original code. Three runs that know nothing of each other |
+| F | No draft, and the three matched functions whose code is most like it, with their instructions |
+
+No run saw the answer. All 162 sessions were read for paths outside the run's folder and tree: none. Exact means every byte and reference. "Search" is 60 s of the
+permuter of this repository on one core, one seed.
+
+| | Ordinary, 16 | | | | Many rounds, 11 | | | |
+|---|---|---|---|---|---|---|---|---|
+| Start | First try exact | First try, then search | Worker, 30 tries | Then search from its best | First try exact | First try, then search | Worker, 30 tries | Then search from its best |
+| Earlier body, no model | | 3 | | | | 2 | | |
+| A | | | 14 | 15 | | | 3 | 6 |
+| B | 4 | 6 | 11 | 11 | 0 | 1 | 6 | 7 |
+| C1 | 5 | 9 | 14 | 15 | 2 | 5 | 7 | 8 |
+| C2 | 5 | 7 | 14 | 15 | 2 | 5 | 6 | 7 |
+| C3 | 5 | 9 | 13 | 14 | 1 | 4 | 6 | 9 |
+| F | 5 | 8 | 13 | 13 | 1 | 4 | 7 | 8 |
+| Any of C1 to C3 | 5 | 10 | 14 | 15 | 2 | 6 | 8 | 9 |
+
+Left by everything: `display_text_sin` and `do_flocons` (only stack places differ, the second by one) and `AFFICHE_ECRAN_SAVE`.
+
+**What it says.**
+
+- **An ordinary past fix is easy for this model from any start**: 11 to 14 of 16, at a median of 3 tries. Past fixes are a benchmark for the search, not for a reasoning model.
+- **With many rounds behind a function the earlier body is the worse start, although it is nearer.** Its code has 86 % of the original's instructions right, a fresh
+  first try 80 %, and only 6 of 33 fresh first tries score below it. Yet A ends at 25, 24, 5 and 27 on four functions that others match. All five arms without the body, or told
+  to simplify it, match twice as many as A.
+- **It is not visible clutter.** Earlier bodies and answers have the same length, casts and `goto`s (699 and 690 words, 2.0 and 1.8 casts). What B changes is that
+  the model lets go of the structure. It pays with mistakes: calls, fields or constants differ in 11 of 27 simplified first tries, in 3 of 80 fresh ones, in 5 of 27 earlier bodies.
+- **The first draft and the search do most of it without a loop.** One fresh draft costs 75 to 190 thousand tokens (15 to 28 thousand not cached) and half a minute to
+  a minute. With one minute of search that is 9, 7, 9 of 16 and 5, 5, 4 of 11. A whole run costs three times the tokens for an ordinary fix and about ten times with many rounds.
+- **The search finishes what a worker leaves**: 4 of 17 unfinished runs of the ordinary set and 10 of 31 with many rounds, among them two functions that none of six
+  workers matched. `rayMayLandOnAnObject` (231 lines, 12 bodies before): the search matched it from the first fresh try, while the worker that wrote that try ended its 30 tries at 43,
+  the score of the earlier body.
+- **Similar matched functions in front of the model (F) changed nothing** that 16 and 11 functions can show. The tree with all its other functions was readable in every arm.
+
+**Do independent drafts differ?** Little. Three fresh first tries have exactly the same instructions right in 9 of 15 and 3 of 11 functions, and 60 % of the
+instructions that any of them has wrong all three have wrong. Against the earlier body they do add: of the instructions it has wrong, they have 70 % right in the ordinary set
+and 43 % with many rounds. For the five functions that no worker matched, the best texts of six workers share the rest: 21 of 309, 16 of 232, 8 of 393 and 3 of 229 instructions
+are wrong in all six, and in the fifth only stack places.
+
+**Combining drafts.** Each stretch of lines in which another draft differs, and each pair, is put into a draft with the locals renamed, the batch compiled, the best kept,
+until nothing lowers the score. Hundreds to a few thousand candidates and seconds for a function; half of them compile between fresh drafts, one in seven with the earlier body.
+
+| Combined | Functions without an exact text among them | Lower score | Exact | Exact after the search | The search from each of them alone |
+|---|---|---|---|---|---|
+| Three fresh first tries, ordinary | 11 | 3 | 0 | 3 | 5 |
+| Three fresh first tries, many rounds | 9 | 5 | 0 | 4 | 4 |
+| Earlier body and three fresh, ordinary | 11 | 6 | 3 | 3 | 5 |
+| Earlier body and three fresh, many rounds | 9 | 4 | 0 | 2 | 4 |
+| Best texts of six workers, no worker matched | 5 | 2 | 0 | 2 | 2 |
+
+Nothing matched after combining that the search did not match from one of the drafts alone.
+
+**Cost.** 155 million tokens, 6.0 million of them not cached and 0.7 million written, under half an hour of wall time for 162 runs, 6 points of the weekly limit of the
+account as Codex reports it. Median run: 1.0 minute and about 250 thousand tokens for an ordinary fix, 4.7 minutes and 0.9 to 1.8 million with many rounds.
+
+**Limits.** One model at one effort, 27 functions, 23 of them Rayman, both compilers Watcom. Every case was closed once from that very body, which favours A; "many rounds"
+picks functions on which polishing had gone badly, which favours the others, and is the situation the result is for. Header and context are today's. Arms differ by one or
+two functions from run to run (C1 to C3), so only the gaps of three and more count: 3 against 6 to 7, and 3 against 7 to 9. Rayman's tree carries addresses of a console build,
+so its text may be public; asked without any input, the model said it recalls none of ten of these functions, and MDK's four behaved alike. The searches ran once.
+
+**Decided.**
+
+- For a function that has had several rounds: do not show the model the draft, or tell it to simplify first. Run the search from its first try before it iterates,
+  and from its best text when it stops. In the skill as an experimental rule.
+- No merger of drafts. Use several drafts as several starts when the processor is free.
+- The small model's training: real first tries with their corrections, which this kit writes at one draft's price, not templates from several drafts and not variety.
+  What remains after a fresh draft is registers and stack places with the program right.
+
+**Look again when** another model or prompt writes drafts that differ from these (variety by design, not by a second sample), on Visual C++, and after a round on open
+functions, where nobody knows whether an answer of this kind exists.
+
 ### A general local model that rewrites the whole function
 - **Method.** Qwen2.5-Coder-7B-Instruct, untrained, 48 rewrites for each of 187 seen cases that the first version of the wider edits had left, from the draft and the difference of the listings.
 - **Result.** 3 exact, 14 after a climb of 40 s, 6 of them that no search had. 20 % of the answers compile, 1.8 % are nearer than the draft. 2,000 tokens a second.
@@ -194,17 +284,14 @@ What is left there is the order of stack places and large functions with helpers
 | | What | Why | It would change if |
 |---|---|---|---|
 | Go on | Read the misses of each project and add the edit that was missing | 120 against 72, twice now the only thing that raised solves | Two rounds in a row add under 5 % on unread cases |
-| Start | Real mistakes for the model: benchmark drafts, and drafts that a model writes for accepted functions without seeing the answer | 20 % against 59 % is the gap between real and made mistakes | The 20 % does not move with five times the real examples |
+| Start | Open functions that had several rounds: one fresh draft without the earlier body, the search from it, then a worker, then the search again | 3 against 6 to 9 of 11 on past fixes with many rounds | Lame Duke's 24 stay open after it: then it is regions and helpers, not the start |
+| Start | First tries of a reasoning model on accepted functions as real mistakes for the small model: `drafts.py make --arms C1 --tries 1`, about 120 thousand tokens each | 20 % against 59 % is the gap between real and made mistakes, and 2,269 scored texts exist from 27 functions already | The 20 % does not move with five times the real examples |
 | Start | The model inside the climb, several rounds, and the same for Visual C++ with Blood II's accepted functions | One round behind the search already gave 28 of 319 | Blood II's accepted functions give too few examples that compile alone |
 | Start | Compile source of that time with each compiler to get examples before a game has matches | The model lost nothing between Watcom 9.5b and 10.6 on made mistakes | Real mistakes do not transfer |
 | Simplify | The sweep stage, the learned order and the pair stage of `sweep.py` | The climb replaced them for one function; they still run for several functions at once | The climb loses on helpers with their callers |
 | Postpone | Networks that rank, pick or estimate the value of a version, recording of searches, larger models | Perfect picking of edits adds about 1 in 100, and the score picks starts as well as anything learned; the gap is in the data, not in the size | Edits of a function take minutes, or an oracle reaches clearly more than the search |
 | Postpone | Hercules' 711 | 48 are free. The rest is the data layout | The project wants its data recovered anyway |
 | Stop | Tuning populations, more seeds, longer runs on the same open functions | Everything a climb solves it solves in half a minute | |
-
-**Not measured, and it should be before more is built:** a fresh draft against work on an old one, at equal tokens. The model's bodies were the better start in Lame Duke, and
-`setBossReachingSpeeds` in Rayman closed in 16 s from a plain rewrite after long work on the old body. A fair test takes accepted functions, lets a model that never saw them write one
-draft with and one without three similar accepted functions in front of it, and counts what the search then closes. It costs reasoning tokens, so it waits for a decision.
 
 ## Questions about what the model learns
 
@@ -214,4 +301,5 @@ draft with and one without three similar accepted functions in front of it, and 
 | Does it combine edits it never saw together? | Not tested | Leave pairs of kinds out of the training and test on them |
 | More data or more kinds of data? | 1,731 functions give 26,396 examples that resemble each other | Half the functions with twice the examples each, against the opposite |
 | Would learning source to instructions help? | Not tested. The compiler already answers that question exactly in 1.4 ms | Only if guesses could be scored without compiling, and compiling is not what limits us |
+| Is it worth making drafts differ on purpose? | Samples of one model with one prompt share 60 % of their wrong instructions | Drafts of a second model or of prompts that ask for another structure, measured by the instructions that only one of them has right |
 | What should every search keep from now on? | Nothing yet | Decide when a model inside the climb needs the versions that did not help |

@@ -574,6 +574,20 @@ limits = "Needs a GPU with 24 GB and Linux or WSL. Trained on Watcom C only, wit
 control = "tools/learn/places.py take without answers gives the same time to the search alone. The answers of the most similar training places closed 3 where the model closed 24"
 
 [[tools]]
+id = "draft-starts"
+family = "search"
+status = "experimental"
+what = "Compares what a reasoning model reaches from the earlier body, from a simplified one and from no draft at all, each run alone with the tree minus that body, the original instructions and a counted number of tries. Keeps every scored text"
+language = ["c"]
+arch = ["x86-32"]
+compiler = ["watcom"]
+refs = ["tools/probes/drafts.py", "tools/probes/history.py"]
+tests = ["tests/test_drafts.py"]
+evidence = "27 past fixes of Rayman and MDK, 162 runs of one model: with eight or more bodies before, 3 of 11 matched from the earlier body and 6 to 7 without it or simplified first. One fresh draft and 60 s of search matched 14 of 27, the earlier body with that search 5"
+limits = "One model and effort, two Watcom projects, cases that were closed once from that body. The answer exists elsewhere on the disk: a run counts only after `audit` named no path outside its folder. Session files of the Codex CLI only"
+control = "The earlier body alone with the same search, and arm A with the same tries. `emptied` is tested: the tree of a worker has no body of its function"
+
+[[tools]]
 id = "repair-order"
 family = "search"
 status = "validated"

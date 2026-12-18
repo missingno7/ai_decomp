@@ -239,6 +239,14 @@ missing_in = ["mdk_recon", "rayman_recon"]
 checked = "tests"
 
 [[backlog]]
+id = "fresh-draft-before-polish"
+what = "For a function that had several rounds: let a model write the body from the original code without the draft (or simplify the draft first), run the search from that first try, and from the best text when the model stops. 3 against 6 to 9 of 11 past fixes with eight or more bodies"
+source = "tools/probes/drafts.py"
+missing_in = ["lameduke_recon", "mdk_recon", "rayman_recon"]
+checked = "tests"
+risk = "Measured on past fixes of two Watcom projects with one model. Simplified drafts changed calls, fields or constants in 11 of 27, so compare those facts first"
+
+[[backlog]]
 id = "blame-by-line-numbers"
 what = "-d1 does not change the code of Watcom 9.5, 10.6 and 11.0, so its line numbers say which source line gives a wrong instruction. Put that into the packet for a model"
 source = "matchkit/compile/watcom.py"

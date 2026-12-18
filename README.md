@@ -106,6 +106,7 @@ tools/share.py                copies matchkit into a project, pinned to a commit
 tools/learn/                  experimental: a small model that writes the statements of a wrong place, and its data
 tools/probes/watcom.py        is the batched Watcom compile faithful, and does the search recover known code
 tools/probes/vc5.py           measurements on VC5 that the guidance cites
+tools/probes/drafts.py        what a reasoning model reaches from the earlier body, a simplified one or no draft, with counted tries
 tools/install-skill.ps1       links the skill into ~/.codex/skills and ~/.claude/skills
 ```
 

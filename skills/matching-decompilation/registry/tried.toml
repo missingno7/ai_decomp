@@ -317,3 +317,12 @@ result = "The best four by score solve 38, any of the 20 solves 52. Logistic reg
 outcome = "failed"
 refs = ["tools/learn/places.py", "tools/probes/history.py"]
 retry_if = "Candidates are expensive to follow up, such as several drafts of a reasoning model, or thousands of continuations with their outcome exist"
+
+[[tried]]
+id = "drafts-combined-by-lines"
+idea = "Several drafts of one function that a model wrote independently hold alternatives; put the stretches of lines in which they differ into each other and let the search choose"
+scope = "Watcom 10.6 and 11.0, 27 past fixes of Rayman and MDK, three fresh first drafts of one model each, also with the earlier body and with the best texts of six runs"
+result = "A lower score in 20 of 45 combinations, exact in 3, and nothing matched after 60 s of search that the search had not matched from one of the drafts alone. Three drafts have the same instructions right in 12 of 26 functions, and 60 % of their wrong instructions are wrong in all three"
+outcome = "failed"
+refs = ["tools/probes/drafts.py"]
+retry_if = "Drafts come from different models or from prompts that ask for another structure, and instructions that only one of them has right are common"

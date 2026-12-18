@@ -110,6 +110,14 @@ Choose the category that best explains the remaining evidence.
 - Switch families when outputs repeat without new evidence. Ten stagnant rounds was a review
   prompt in one project. Use a new discriminator whenever one appears, even on a previously
   certified function if the project permits reopening it.
+- **After several rounds on one body, start it again instead of polishing it.** Give a model the
+  original instructions and the unit without that body, not the draft; or tell it to rewrite the
+  draft as the simplest natural C first. Run the search from its first try, and from its best text
+  when it stops. Experimental: Watcom C 10.6 and 11.0, 27 past fixes, one model. With eight or more
+  bodies before, 3 of 11 matched from the draft and 6 to 7 without it at the same 30 tries, though
+  the draft was nearer by score. Ordinary fixes showed no difference (14 of 16 either way). Check
+  calls, fields and constants of a simplified draft first: 11 of 27 had changed some.
+  [Record](../../../docs/research.md#start-over-or-go-on-a-reasoning-model-with-and-without-the-earlier-body).
 - Use the earliest failing control to choose between expression, lifetime, TU context,
   per-module flags, compiler release, ABI, data ownership and linker. A failed control
   that spans the module deserves attention before another local edit.
