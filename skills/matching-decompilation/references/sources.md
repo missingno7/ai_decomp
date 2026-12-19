@@ -17,6 +17,7 @@ Use `python tools/check_skill.py --review` to identify cited files that differ o
 |---|---|---|---|---|
 | arabela | `arabela_recon@08d933b` (GitHub) | DOS MZ, LZEXE 0.90 | TP 6.0 (identified) | Full packed file |
 | blood2 | `blood2_recon@26cae3d` | Win32 PE, EXE and DLLs | VC5 SP3 (reproducing), Intel C 3.0 and 2.4 for renderers | 5,420 strict rows across 8 images. Rows include duplicate copies and two SDK renderers. No full PE |
+| ignition | `ignition_recon@acbc2af` | Win32 PE (one EXE), DOS LE sibling | MSVC 4.2 (CL 10.20.6166, historical), Watcom 10.x DOS build, TASM32 asm modules | 180 strict functions of 1,012; function proofs only, no object or PE |
 | blupi | `blupi_recon@0722e7e` | Win32 PE, C++ | VC5 SP3 C2 (reproducing), DX5 headers | SB1 US 90.1% strict game text bytes, two standalone certificates. Report other variants separately |
 | cervii | `cervii_recon@8390a56` | DOS MZ | TP 6.0 (identified) | Full file |
 | cyberstorm | `cyberstorm_recon@bb477ed` | Win32 PE 1.10A | Watcom 10.6 runtime identified, wpp386 10.6 reproducing | Strict function extents and resource checks. Full link open |

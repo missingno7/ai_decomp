@@ -43,7 +43,10 @@ class Compiler:
 
     pins: ((file, SHA-256), ...) of cl.exe and the passes it starts. flags: without /c and /Fo, folders absolute.
     include: searched before the folders in `flags`, first the folder of the source itself. system: the INCLUDE variable.
-    path: folders that cl.exe needs to start, for mspdb50.dll."""
+    path: folders that cl.exe needs to start, for mspdb50.dll.
+    layouts: ('whole',) where expanding the headers once is known to change code for this compiler build: with Visual C++
+    4.2 it changed 200 of 664 functions of one project and a calibrated function's neighbours, and whole files were faster
+    end to end there (ignition_recon research/search)."""
     exe: str
     pins: tuple
     flags: tuple
@@ -53,6 +56,7 @@ class Compiler:
     path: tuple = ()
     scratch: str = ''
     timeout: int = 600
+    layouts: tuple = ('expanded', 'whole')                             # batch layouts to try, in order (see Functions.calibrate)
 
     def check(self):
         if not any(Path(f).resolve() == Path(self.exe).resolve() for f, _ in self.pins):
@@ -288,7 +292,10 @@ class Functions(Compared):
 
     def calibrate(self):
         reasons = []
-        for self.layout in self.layouts:
+        layouts = self.compile.layouts
+        if not layouts or set(layouts)-set(self.layouts):
+            raise ValueError(f'layouts must be taken from {self.layouts}')
+        for self.layout in layouts:
             got = self.batch([self.start()]*3)
             if len(got) < 3:
                 reasons.append(f'{self.layout}: copies do not compile. {self.error(self.log)}')

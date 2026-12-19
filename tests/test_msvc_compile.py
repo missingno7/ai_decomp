@@ -108,6 +108,16 @@ class Compiled(unittest.TestCase):
             self.assertEqual(p.layout, 'expanded')
             self.assertEqual(p.evaluate([p.start()])[p.start()].score, 0, name)
 
+    def test_a_compiler_can_ask_for_whole_files(self):
+        import dataclasses
+        cc = dataclasses.replace(self.cc[0], layouts=('whole',))
+        t = V.compiled_target(cc, SOURCE, ['Node::Sum'])
+        p = V.Functions(cc, SOURCE, ['Node::Sum'], t)
+        self.assertEqual(p.layout, 'whole')
+        self.assertEqual(p.evaluate([p.start()])[p.start()].score, 0)
+        with self.assertRaises(ValueError):
+            V.Functions(dataclasses.replace(cc, layouts=('cut',)), SOURCE, ['Node::Sum'], t)
+
     def test_references(self):
         refs = [r for _, r in self.problem().target['Node::Sum'].refs]
         self.assertIn(('symbol', '_use', 0), refs)

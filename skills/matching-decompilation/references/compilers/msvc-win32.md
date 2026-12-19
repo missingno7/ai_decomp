@@ -5,6 +5,7 @@ Provenance keys (see `../sources.md`):
 - `blupi`: VC5 SP3 C++.
 - `blood2`: VC5 engine and game code, Intel C renderers.
 - `hercules`: VC5 RTM C and C++.
+- `ignition`: Visual C++ 4.2 C (CL 10.20.6166), rules below marked 4.2.
 
 Tools in `C:\tools`:
 
@@ -65,6 +66,8 @@ Provenance manifests are in `C:\tools\provenance\`.
 | Aggregate clear against `memset` | VC5 RTM | Struct zeroing can skip fields that are overwritten later. A full-size `memset` keeps the whole range | Controlled |
 | Register choice is made before scheduling | VC5 P5 | The scheduler runs after physical register binding. Register differences are not scheduler artefacts | Verified (`blupi`) |
 | Switch tails | VC5 `/O2` | Duplicate cleanup tails merge, while a redundant case-zero test is kept | Diagnostic (`hercules`) |
+| 4.2: the same TU-wide IDs | CL 10.20.6166 C, `/O2` and `/O2 /G5` | Moving a type and its instance among the globals, public prototypes after the globals, local declaration order and lifting inner-block locals flip compare operand order and SIB base/index. `/FAc` label numbers serve as coordinates | Verified on 4 functions, model predicted 608/608 sweep choices with later exceptions (`ignition_recon@acbc2af:research/context/REPORT.md`) |
+| 4.2: expanded headers are another context | CL 10.20.6166 | `/E` output changed 200 of 664 functions at `/O2`, including a calibrated function's accepted neighbour. Whole-file batches equalled the normal build on 95 TUs and were faster end to end: use `Compiler(layouts=('whole',))` | Measured (`ignition_recon@acbc2af:research/search/REPORT.md`) |
 
 ## PE, COFF and LINK
 
