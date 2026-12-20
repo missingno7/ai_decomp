@@ -67,6 +67,14 @@ patch, accepted peer set and storage assumptions with the result.
 1. Compare the worker's base with the current source, including pending local changes.
    If a previous integration already solved the target, keep only new evidence or a
    separately testable improvement. Never replay a stale whole TU over newer work.
+   When a worker returns a whole file instead of a patch against a named HEAD, merge per
+   function: split both sides at the function annotations, take as base the committed revision
+   with the most identical functions, keep newer source for functions the worker left as in the
+   base, take the worker's version for the ones it changed, and refuse functions both sides
+   changed. Break ties between candidate bases by the textual similarity of the differing
+   functions, never by recency: preferring the newest revision hides the conflict and reverts a
+   newer match. Then gate and restore every written file on a regression or no gain
+   (`ignition`, `ignition_recon@0482db3:tools/integrate.py`, update mode).
 2. Rebuild the current baseline before applying the candidate in scratch. If an accepted
    control fails, resolve that independent problem first. When a patch no longer applies
    uniquely, reconstruct its intent against the new input and recheck the prediction.
