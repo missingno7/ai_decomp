@@ -28,6 +28,7 @@ Use `python tools/check_skill.py --review` to identify cited files that differ o
 | empires | `empires_reconstruction@9f9adaf` | DOS MZ | TC 2.0, TASM 1.0, TLINK 2.0 (identified) | Full file from one TLINK run, no adapter left |
 | gp | `gp_recon@d685a5c` | DOS MZ ×5, EXEPACK | MSC 5.00/5.10, MASM 5.10 (reproducing) | Strict functions shared across two games |
 | hercules | `hercules_recon@8976151` | Win32 PE, EXE and DLLs | VC5 RTM (reproducing) | 1,633 accepted functions, 1,442 of them with proven references. 711 more are instruction-equal with open references |
+| wormsrt | `wormsrt_recon@a454aec` | Win32 PE (one EXE) | VC6 SP4 + Processor Pack, LINK 6.00.8447 (identified) | 39 of 149 functions in 4 TUs: three STRICT, one STRICT_PENDING on cross-TU calls. Data layout of all four reproduced. Whole PE open |
 | icytower | `icytower_rerecon@d9f72e3` | Win32 PE with DWARF | TDM-GCC 4.4.1-tdm-2 SJLJ (reproducing) | 253/253 strict game functions, 25/25 resolved game text contributions, ordinary source link closes. Full PE open |
 | jazz | `jazz_recon@8670ac9` | DOS DPMI NE | BP 7.0 (reproducing) | Whole NE. A checked step rewrites 11 loader-name bytes |
 | jazz2 | `jazz2_recon@4f55efd` | Win32 PE | VC5 SP3 and VC6 (candidates) | Tools and controls only |

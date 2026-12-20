@@ -443,6 +443,20 @@ limits = "In C these globals are communals without a section in the object. Expl
 control = "Two names that share a bucket swap when their externs are reversed"
 
 [[tools]]
+id = "data-layout-msvc-kit"
+family = "compiler-model"
+status = "recommended"
+what = "Compiles 53 generated probes per toolchain and checks .bss/.data/COMMON layout rules, each with wrong models that must fail"
+language = ["c", "c++"]
+compiler = ["msvc-4.2", "msvc-5", "msvc-6", "intel-c"]
+format = ["coff"]
+refs = ["tools/probes/msvc_layout.py", "tools/probes/msvc_layout_toolchains.json"]
+tests = ["tests/test_msvc_layout.py"]
+evidence = "Measured here on VC6 SP4 PP /O2: 53/53 compile, R1-R8 PASS. Full matrix of 16 MSVC and 3 Intel builds in C:\\tools\\vc_data_layout\\matrix.md (wormsrt_recon worker run, 72 runs)"
+limits = "Data placement inside one object only; the link order of objects is a linker question. MSVC 7 and later and Intel 4.0 not run"
+control = "selftest: a perturbed observation and the wrong-hash, wrong-key, wrong-tie and wrong-table models must all be rejected"
+
+[[tools]]
 id = "bss-order-watcom"
 family = "compiler-model"
 status = "recommended"

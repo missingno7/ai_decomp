@@ -1,0 +1,446 @@
+{
+ "comment": "layoutkit toolchain table: root, bin dirs (driver + passes), extra PATH dirs, INCLUDE, driver, files to fingerprint",
+ "toolchains": [
+  {
+   "name": "msvc42",
+   "family": "msvc",
+   "root": "C:/tools/msvc42",
+   "bin": [
+    "MSDEV/BIN"
+   ],
+   "path": [
+    "MSDEV/REDIST"
+   ],
+   "include": [
+    "MSDEV/INCLUDE"
+   ],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.EXE",
+    "C1XX.EXE",
+    "C2.EXE",
+    "MSPDB41.DLL",
+    "MSVCRT40.DLL"
+   ],
+   "note": "VC++ 4.2; tools import MSVCRT40.DLL (REDIST on PATH, but Windows loads SysWOW64\\msvcrt40.dll first)"
+  },
+  {
+   "name": "msvc42b",
+   "family": "msvc",
+   "root": "C:/tools/msvc42b",
+   "bin": [
+    "zip"
+   ],
+   "path": [],
+   "include": [],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "VC42B.RTP",
+    "PATCH-NT.EXE"
+   ],
+   "skip": true,
+   "note": "VC++ 4.2b Technology Update: RTPatch deltas only, not applied; CL/C1/C1XX/C2 are not patched by 4.2b (C:/tools/provenance/msvc42b.md), so code and data layout = msvc42"
+  },
+  {
+   "name": "msvc5_rtm",
+   "family": "msvc",
+   "root": "C:/tools/msvc5_rtm",
+   "bin": [
+    "VC/BIN"
+   ],
+   "path": [
+    "SHAREDIDE/BIN"
+   ],
+   "include": [
+    "VC/INCLUDE"
+   ],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.EXE",
+    "MSPDB50.DLL"
+   ]
+  },
+  {
+   "name": "msvc5_sp2",
+   "family": "msvc",
+   "root": "C:/tools/msvc5_sp2",
+   "bin": [
+    "VC/BIN"
+   ],
+   "path": [
+    "SHAREDIDE/BIN"
+   ],
+   "include": [
+    "VC/INCLUDE"
+   ],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.EXE",
+    "MSPDB50.DLL"
+   ]
+  },
+  {
+   "name": "msvc5_sp3",
+   "family": "msvc",
+   "root": "C:/tools/msvc5_sp3",
+   "bin": [
+    "VC/BIN"
+   ],
+   "path": [
+    "SHAREDIDE/BIN"
+   ],
+   "include": [
+    "VC/INCLUDE"
+   ],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.EXE",
+    "MSPDB50.DLL"
+   ]
+  },
+  {
+   "name": "msvc5_cc_nt5_1592",
+   "family": "msvc",
+   "root": "C:/tools/msvc5_cc_nt5_1592",
+   "bin": [
+    "bin"
+   ],
+   "path": [
+    "C:/tools/msvc5_sp3/SHAREDIDE/BIN"
+   ],
+   "include": [],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.EXE"
+   ],
+   "note": "bare compiler set (bin only); MSPDB50 from msvc5_sp3",
+   "extra": true
+  },
+  {
+   "name": "msvc5_cc_nt5_1691",
+   "family": "msvc",
+   "root": "C:/tools/msvc5_cc_nt5_1691",
+   "bin": [
+    "bin"
+   ],
+   "path": [
+    "C:/tools/msvc5_sp3/SHAREDIDE/BIN"
+   ],
+   "include": [],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.EXE"
+   ],
+   "note": "bare compiler set (bin only); MSPDB50 from msvc5_sp3",
+   "extra": true
+  },
+  {
+   "name": "msvc5_cc_sp3_deu",
+   "family": "msvc",
+   "root": "C:/tools/msvc5_cc_sp3_deu",
+   "bin": [
+    "bin"
+   ],
+   "path": [
+    "C:/tools/msvc5_sp3/SHAREDIDE/BIN"
+   ],
+   "include": [],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.EXE"
+   ],
+   "note": "bare compiler set (bin only); MSPDB50 from msvc5_sp3",
+   "extra": true
+  },
+  {
+   "name": "msvc5_cc_sp3_jpn",
+   "family": "msvc",
+   "root": "C:/tools/msvc5_cc_sp3_jpn",
+   "bin": [
+    "bin"
+   ],
+   "path": [
+    "C:/tools/msvc5_sp3/SHAREDIDE/BIN"
+   ],
+   "include": [],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.EXE"
+   ],
+   "note": "bare compiler set (bin only); MSPDB50 from msvc5_sp3",
+   "extra": true
+  },
+  {
+   "name": "msvc6_rtm",
+   "family": "msvc",
+   "root": "C:/tools/msvc6_rtm",
+   "bin": [
+    "VC98/BIN"
+   ],
+   "path": [
+    "COMMON/MSDEV98/BIN"
+   ],
+   "include": [
+    "VC98/INCLUDE"
+   ],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.DLL",
+    "MSPDB60.DLL"
+   ],
+   "reference": false
+  },
+  {
+   "name": "msvc6_sp3",
+   "family": "msvc",
+   "root": "C:/tools/msvc6_sp3",
+   "bin": [
+    "VC98/BIN"
+   ],
+   "path": [
+    "COMMON/MSDEV98/BIN"
+   ],
+   "include": [
+    "VC98/INCLUDE"
+   ],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.DLL",
+    "MSPDB60.DLL"
+   ],
+   "reference": false
+  },
+  {
+   "name": "msvc6_sp4",
+   "family": "msvc",
+   "root": "C:/tools/msvc6_sp4",
+   "bin": [
+    "VC98/BIN"
+   ],
+   "path": [
+    "COMMON/MSDEV98/BIN"
+   ],
+   "include": [
+    "VC98/INCLUDE"
+   ],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.DLL",
+    "MSPDB60.DLL"
+   ],
+   "reference": false
+  },
+  {
+   "name": "msvc6_sp4_pp",
+   "family": "msvc",
+   "root": "C:/tools/msvc6_sp4_pp",
+   "bin": [
+    "VC98/BIN"
+   ],
+   "path": [
+    "COMMON/MSDEV98/BIN"
+   ],
+   "include": [
+    "VC98/INCLUDE"
+   ],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.DLL",
+    "MSPDB60.DLL"
+   ],
+   "reference": true
+  },
+  {
+   "name": "msvc6_sp4_ppbeta",
+   "family": "msvc",
+   "root": "C:/tools/msvc6_sp4_ppbeta",
+   "bin": [
+    "VC98/BIN"
+   ],
+   "path": [
+    "COMMON/MSDEV98/BIN"
+   ],
+   "include": [
+    "VC98/INCLUDE"
+   ],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.DLL",
+    "MSPDB60.DLL"
+   ],
+   "reference": false
+  },
+  {
+   "name": "msvc6_sp5",
+   "family": "msvc",
+   "root": "C:/tools/msvc6_sp5",
+   "bin": [
+    "VC98/BIN"
+   ],
+   "path": [
+    "COMMON/MSDEV98/BIN"
+   ],
+   "include": [
+    "VC98/INCLUDE"
+   ],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.DLL",
+    "MSPDB60.DLL"
+   ],
+   "reference": false
+  },
+  {
+   "name": "msvc6_sp5_pp",
+   "family": "msvc",
+   "root": "C:/tools/msvc6_sp5_pp",
+   "bin": [
+    "VC98/BIN"
+   ],
+   "path": [
+    "COMMON/MSDEV98/BIN"
+   ],
+   "include": [
+    "VC98/INCLUDE"
+   ],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.DLL",
+    "MSPDB60.DLL"
+   ],
+   "reference": false
+  },
+  {
+   "name": "msvc6_sp6",
+   "family": "msvc",
+   "root": "C:/tools/msvc6_sp6",
+   "bin": [
+    "VC98/BIN"
+   ],
+   "path": [
+    "COMMON/MSDEV98/BIN"
+   ],
+   "include": [
+    "VC98/INCLUDE"
+   ],
+   "driver": "CL.EXE",
+   "fingerprint": [
+    "CL.EXE",
+    "C1.DLL",
+    "C1XX.DLL",
+    "C2.DLL",
+    "MSPDB60.DLL"
+   ],
+   "reference": false
+  },
+  {
+   "name": "intel_cc_2.4_icc98012",
+   "family": "intel",
+   "root": "C:/tools/intel_cc_2.4_icc98012",
+   "bin": [
+    "bin"
+   ],
+   "path": [
+    "C:/tools/msvc6_sp4_pp/VC98/BIN",
+    "C:/tools/msvc6_sp4_pp/COMMON/MSDEV98/BIN"
+   ],
+   "include": [
+    "C:/tools/msvc6_sp4_pp/VC98/INCLUDE"
+   ],
+   "driver": "ICL.EXE",
+   "fingerprint": [
+    "ICL.EXE",
+    "MCPCOM.EXE",
+    "XICL.EXE"
+   ],
+   "note": "Intel C/C++ driver on top of the VC6 SP4+PP tree (PATH/INCLUDE)"
+  },
+  {
+   "name": "intel_cc_3.0_p98309",
+   "family": "intel",
+   "root": "C:/tools/intel_cc_3.0_p98309",
+   "bin": [
+    "bin"
+   ],
+   "path": [
+    "C:/tools/msvc6_sp4_pp/VC98/BIN",
+    "C:/tools/msvc6_sp4_pp/COMMON/MSDEV98/BIN"
+   ],
+   "include": [
+    "C:/tools/msvc6_sp4_pp/VC98/INCLUDE"
+   ],
+   "driver": "ICL.EXE",
+   "fingerprint": [
+    "ICL.EXE",
+    "MCPCOM.EXE",
+    "XICL.EXE"
+   ],
+   "note": "Intel C/C++ driver on top of the VC6 SP4+PP tree (PATH/INCLUDE)"
+  },
+  {
+   "name": "intel_cc_4.0_trial99100",
+   "family": "intel",
+   "root": "C:/tools/intel_cc_4.0_trial99100",
+   "bin": [
+    "."
+   ],
+   "path": [
+    "C:/tools/msvc6_sp4_pp/VC98/BIN",
+    "C:/tools/msvc6_sp4_pp/COMMON/MSDEV98/BIN"
+   ],
+   "include": [
+    "C:/tools/msvc6_sp4_pp/VC98/INCLUDE"
+   ],
+   "driver": "ICL.EXE",
+   "fingerprint": [
+    "ICL.EXE",
+    "MCPCOM.EXE",
+    "XICL6.EXE"
+   ],
+   "note": "Intel C/C++ driver on top of the VC6 SP4+PP tree (PATH/INCLUDE); trial build: refuses to run without its trial registry keys"
+  }
+ ]
+}

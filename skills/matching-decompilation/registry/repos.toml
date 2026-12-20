@@ -3,7 +3,7 @@
 # Update `reviewed` and `date` only after reading that range. state: active, paused, finished, bootstrap, port
 # Reviewed 2026-12-16 and left out because they hold no matching tools: LithRay, OpenBlood2, LithTech-1-Renderer,
 # mafia_recomp, ac1_recomp, dukemp_recomp, LASRecompAndroid, openjazz, nblood_bot, vlak_c, and the asset-only
-# folders td3_recon, wormsrt_recon and dyna_recon. The *_wt_* worktrees held nothing their main branch lacks.
+# folders td3_recon and dyna_recon (wormsrt_recon has become active, entry below). The *_wt_* worktrees held nothing their main branch lacks.
 
 [[repos]]
 name = "mdk_recon"
@@ -277,3 +277,12 @@ date = "2026-12-16"
 state = "active"
 target = "host tooling for agent runs"
 tooling = "worker launcher, scaling study"
+
+[[repos]]
+name = "wormsrt_recon"
+reviewed = "a454aec"
+date = "2026-12-20"
+state = "active"
+target = "Win32 PE, VC6 SP4 + Processor Pack, LINK 6.00.8447"
+tooling = "SDK-sample deltas (tools/sdkpatch.py), relocation-implied CRT proofs (tools/libimplied.py), STRICT_PENDING cross-TU gate, negative controls per TU"
+note = "docs/ai_decomp_findings.md lists what is meant for this registry"

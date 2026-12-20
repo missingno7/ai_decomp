@@ -1,4 +1,4 @@
-# Visual C++ 5.0 / 6.0 and Intel C/C++ 2.4 / 3.0 (Win32 PE)
+# Visual C++ 5.0 / 6.0 (and the 4.2 notes) and Intel C/C++ 2.4 / 3.0 (Win32 PE)
 
 Provenance keys (see `../sources.md`):
 
@@ -6,14 +6,19 @@ Provenance keys (see `../sources.md`):
 - `blood2`: VC5 engine and game code, Intel C renderers.
 - `hercules`: VC5 RTM C and C++.
 - `ignition`: Visual C++ 4.2 C (CL 10.20.6166), rules below marked 4.2.
+- `wormsrt`: VC6 SP4 with the Processor Pack (CL 12.00.8804, C1/C1XX 12.00.8867, C2 13.00.8943), LINK 6.00.8447,
+  C++ and C; rules below marked VC6 PP.
 
 Tools in `C:\tools`:
 
 - `msvc5_rtm`, `msvc5_sp2`, `msvc5_sp3`, plus loose `msvc5_cc_*` and `msvc5_link_*` component builds
-- `msvc6_rtm`
+- `msvc6_rtm`, `msvc6_sp3`, `msvc6_sp4`, `msvc6_sp5`, `msvc6_sp6`, and the Processor Packs `msvc6_sp4_pp`,
+  `msvc6_sp4_ppbeta`, `msvc6_sp5_pp`; `msvc42`, `msvc42b`
 - `hercules\msvc500-*` and `hercules\msvc500sp2-*`
 - `intel_cc_2.4_icc98012`, `intel_cc_3.0_p98309`
-- `dx5sdk`, `dx6sdk`, `dx61sdk`, `dx7sdk`
+- `dx5sdk`, `dx6sdk`, `dx61sdk`, `dx7sdk`, `dx7sdk_full` (with samples), `dx8sdk`
+- `vc_data_layout`: the data-layout kit, its results matrix and the per-toolchain JSON
+  (the code is also in this repository: `tools/probes/msvc_layout.py`)
 
 Provenance manifests are in `C:\tools\provenance\`.
 
@@ -37,6 +42,10 @@ Provenance manifests are in `C:\tools\provenance\`.
   `CShell /G5 /MT /W3 /Ot /Oi /Oy /Ob1`, `Object /G5 /MT /W3 /O2`.
 - **Weak controls.** `/O2` against `/Ox`, `/G5` against the default, and RTM against SP2 often
   cannot be told apart on small pilots. `/O1` and `/O2 /Og-` are easy to exclude (`hercules`).
+- **The Processor Pack shows in the data layout.** Only the PP back end (C2 13.00) keeps `char[1]`
+  1-aligned and `char[2]` 2-aligned in `.bss`; C2 12.00 (VC6 RTM to SP6) and VC5 align them to 4. One
+  object with small arrays tells the back ends apart without matching any code (`wormsrt`, kit rule R6). The
+  Rich header's C2 build number agrees.
 - **Intel C.** Blood II's 2.x renderers are Intel C/C++ 3.0 P98309, `-O2 -Qip` by default. Flags differ per
   TU: many d3d files need `-O1 -Qip`. ICL 3.0 emits `call [reg+disp]`, where 2.4 loads and then calls,
   and its boolean and multiply idioms differ.
@@ -54,7 +63,11 @@ Provenance manifests are in `C:\tools\provenance\`.
 | Statement and store order | VC5 `/O1`/`/O2` | The order of independent stores and assignments changes expression IDs, operand order and live ranges. `/O1` schedules stores differently from `/O2` | Verified |
 | Block scope and frames | VC5, EH | Moving a local into or out of a block changes slot reuse and frame size. Escaped arrays with destructors change EH state and stack packing | Verified |
 | Allocator identity | VC5 SP3 C2 | Value lifetimes, joins, constant interning and the order of equivalent expressions feed global web costs and ties, homes and rematerialization. This is not a simple variable-order heuristic | Verified with traced predictions. Closed `CDecor::Build` (1237/1237 bytes) |
-| `.bss` order is a name hash | VC5 RTM and SP3, VC6 SP5. C++ globals without an initializer | `h = (h>>4) + 4*h + c` per character of the plain name, bucket `(h ^ (h>>16)) & 0x3ff`, ascending. In one bucket the later first declaration comes first. Explicit zeros are not hashed. In C these globals are communals without a section | Verified: 20 of 20 objects with random names on each VC5 build (`tools/probes/vc5.py bss`), found separately in `hercules` and mafia-re |
+| `.bss` order is a name hash | VC4.2 to VC6 SP6, all Processor Packs; any `/O` flags. Uninitialised globals and statics of C++ objects | `h = (h>>4) + 4*h + c` per character, bucket `(h ^ (h>>16)) & 0x3ff`, ascending. In one bucket the later **first declaration** (an earlier `extern` counts) comes first. Local statics, their `$S<n>` guards and class statics hash on the **decorated** name. Namespace members form one block at the namespace's bucket, ordered in a 256-bucket table. In C these globals are communals | Verified: 20 of 20 random-name objects on VC5 (`tools/probes/vc5.py bss`). `tools/probes/msvc_layout.py`: 53 probes on 16 MSVC builds, R1 to R3 and R8 PASS, wrong-hash, wrong-key, wrong-tie and wrong-table controls rejected (`wormsrt`). Intel C 2.4/3.0 have no hash |
+| Explicit zeros | VC5, VC6; VC4.2 differs | Globals written `= 0`, `= NULL`, `= {0}` are not hashed. They follow the hashed block in definition order. **VC4.2 puts them in `.data`** among the initialised data | Verified (kit R4, all builds) |
+| A local static constrains its function's name | VC5, VC6 | A function's decorated name, and so its source name and signature, sets the bucket of each of its local statics. Two statics, or one static and its guard, fix their relative order. A descriptive guess can then be proven impossible. Label a substitute name that merely satisfies the order as such | Verified on one dialog procedure: the obvious name fails, about 14 % of random names fit (`wormsrt`, `tools/negctl.py` control `tu3_procname`) |
+| `.bss` alignment comes from C2 | VC6 PP (C2 13.00) | Natural alignment; `char[1]` 1, `char[2]` 2, other arrays 4; objects of 64 bytes or more 8. Without the PP, 1- and 2-byte arrays are 4-aligned | Verified: kit R6, 0 of 31,512 placements wrong under C2 13.00 only (8876 beta, 8943, 9044) |
+| `""` lives in `.bss` | VC6 PP, `/Gf` | The empty string literal is a 1-byte all-zero COMDAT in `.bss`, shared by every use, placed before the object's hashed variables | Verified (`wormsrt` TU3) |
 | Stack homes ignore declaration order | VC5 SP3 | Above 128 packed bytes homes are sorted by reference weight divided by size. Smaller frames follow reference history and size. Moving a declaration changes 1 to 2 % of sites | Verified (`blood2_recon@26cae3d:scripts/vc5frame.py`, `blupi`). Do not copy Watcom's declaration search. One Hercules function did close by declaration order |
 | Inline budget per caller | VC5 `/O2` | Early calls stay out of line while later calls are inlined when wrappers use up the budget | Verified (`blood2`, VC5-INL-01). Look for a missing typed wrapper |
 | Colouring and scratch registers | VC5 RTM `/O2` | Priority descending, then the latest definition first. Ties go EAX, ECX, EDX, ESI, EDI, EBX, EBP. The scratch rotation resets in each function. Ready instructions: priority, then lowest id | Verified there with held-out cases (`hercules_recon@8976151:docs/vc5_compiler_findings_2026_12_01.md`) |
@@ -66,6 +79,9 @@ Provenance manifests are in `C:\tools\provenance\`.
 | Aggregate clear against `memset` | VC5 RTM | Struct zeroing can skip fields that are overwritten later. A full-size `memset` keeps the whole range | Controlled |
 | Register choice is made before scheduling | VC5 P5 | The scheduler runs after physical register binding. Register differences are not scheduler artefacts | Verified (`blupi`) |
 | Switch tails | VC5 `/O2` | Duplicate cleanup tails merge, while a redundant case-zero test is kept | Diagnostic (`hercules`) |
+| Tail merging fixes `case` order | VC6 PP `/O2` | Cases that share a tail are emitted around it, so their source order is constrained. `break` in each case with one `return` after the switch merges; a `return` in each case does not | Verified on four dialog procedures (`wormsrt`) |
+| Running index against literal indices | VC6 PP `/O2` | `a[n++] = x;` keeps the stores in source order. `a[0] = ...; a[1] = ...` lets them move around `memcpy`/`memset` | Verified on one function (268 bytes) |
+| String-pool order reveals discarded functions | VC6 PP `/Gf`, LINK `/OPT:REF` | Literals are pooled per function in reverse order, functions in definition order. A string that is out of order belongs to a function the linker discarded, and the source must keep that function | Verified: removing it is rejected (`wormsrt`, control `tu3_nohelper`). The discarded body itself is unobservable: say so |
 | 4.2: the same TU-wide IDs | CL 10.20.6166 C, `/O2` and `/O2 /G5` | Moving a type and its instance among the globals, public prototypes after the globals, local declaration order and lifting inner-block locals flip compare operand order and SIB base/index. `/FAc` label numbers serve as coordinates | Verified on 4 functions, model predicted 608/608 sweep choices with later exceptions (`ignition_recon@acbc2af:research/context/REPORT.md`) |
 | 4.2: expanded headers are another context | CL 10.20.6166 | `/E` output changed 200 of 664 functions at `/O2`, including a calibrated function's accepted neighbour. Whole-file batches equalled the normal build on 95 TUs and were faster end to end: use `Compiler(layouts=('whole',))` | Measured (`ignition_recon@acbc2af:research/search/REPORT.md`) |
 
@@ -88,6 +104,14 @@ Provenance manifests are in `C:\tools\provenance\`.
   the stock host provisionally. The all-historical CShell control made a deleting destructor
   ambiguous (`blood2_recon@5150022db015:docs/toolchain.md`). Check individual survivors
   before standardizing a host across targets.
+- **LINK 6.00 `/OPT:REF` discards a COMDAT even when `/include` names it.** A stub that must keep a function
+  has to take its address (`wormsrt`).
+- **The Rich `Import0` count (id 1) includes imports of discarded COMDATs** (LINK 6.00.8447). Dead SDK-sample
+  functions explain 14 imports in `wormsrt`; one import is still unexplained there.
+- **Short CRT members cannot be placed by their bytes alone.** `atoi`, `operator new`/`delete`, `fopen` are
+  too short and too similar for a unique match. Prove one where a relocation points: equal bytes from the pinned
+  `LIBC.LIB`, and its own relocations bound to proven members or IAT slots. Follow OLDNAMES aliases
+  (`itoa` -> `_itoa`). A shift of one byte must fail (`wormsrt_recon@a454aec:tools/libimplied.py`).
 - **A full PE match is a separate project stage.** It needs imports, data placement, resources, the
   Rich count and headers. SB1 US has 90.1% strict coverage of unique game `.text` bytes.
   Its historical-clock relink differs at 121,401 file offsets
