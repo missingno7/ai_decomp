@@ -45,6 +45,10 @@ still block a new publication regardless of these labels.
   instruction or compiler decision. Check whether it could execute, change evaluation count,
   depend on undefined behavior or mask a bad type. Compiler deletion alone answers none of
   those questions. Search for a genuine declaration, header or lifetime with the same effect.
+  Keep the exact steered body as a separate, reproducibly verified class instead of discarding it,
+  and revisit it when a model or type recovery changes. A pointer used for one field only, the
+  others read directly, was masking an incomplete record type: recovering the 44-byte record gave
+  the natural match (`ignition`, `ignition_recon@003a449:docs/decisions.md` D12).
 - **Publication.** Re-run the ordinary fresh gate for any build input. Reject byte carriers,
   fabricated fixups and any device forbidden by the project. Original hardware access,
   documented assembly and normal era-specific idioms need evidence in context. A token search
