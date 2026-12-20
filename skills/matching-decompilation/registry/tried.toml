@@ -333,5 +333,5 @@ idea = "Find the fixes that came from cleaning up distorted source with a determ
 scope = "MSVC 4.2 /O2 /G5, Ignition (ignition_recon@c068c7f research/natsweep), 1,024 whole-unit candidates over 77 open functions, and 5 past naturalization fixes replayed blind with a cap of 64 compiles each"
 result = "No new match, and 1 of the 5 past fixes found again. The other four needed facts outside the function's text: the order of extern declarations, the owner of a data symbol, the bound of a table, a record type 4 bytes shorter than the one in use"
 outcome = "failed"
-refs = ["ignition_recon:research/natsweep/ROUND2.md"]
+refs = ["ignition_recon@c068c7f:research/natsweep/ROUND2.md"]
 retry_if = "The sweep is given recovered types, declaration order and data ownership as inputs, or its rewrites come from a type recovery that proposes them"
