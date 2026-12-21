@@ -558,6 +558,18 @@ limits = "Diagnostic. Filler is never source. Run it before a body search, and s
 control = "The probe command must equal the build command"
 
 [[tools]]
+id = "id-phase-search"
+family = "search"
+status = "validated"
+what = "Scores each candidate body at 40 id counts per compile (renamed copies in one file), then reorders the function's own locals until it is equal at the count the real file has"
+language = ["c"]
+compiler = ["msvc-4.2"]
+refs = ["ignition_recon@36f8803:research/idphase/fast.py", "ignition_recon@36f8803:research/idphase/search.py", "ignition_recon@36f8803:research/idphase/inplace.py", "ignition_recon@36f8803:research/idphase/replay.py"]
+evidence = "145 bodies at all counts in 13.5 s. Four open functions (1,401 bytes) became STRICT in the real file with every accepted peer kept and no filler; two came from stored bodies rejected earlier at one count. One of them replaced a solution that had needed volatile"
+limits = "C only. A copy can reach states an ordinary file never does, so confirm each hit in a file with one copy. The search can add temporaries: judge them by source evidence. Most open functions did not close (44 of 119 moved closer)"
+control = "Break accepted functions with two random moves and search blind: 16 of 19 repaired. A repaired copy that no ordinary file reproduces must be reported as unconfirmed"
+
+[[tools]]
 id = "perturbation-corpus"
 family = "compiler-model"
 status = "validated"
