@@ -443,6 +443,21 @@ limits = "In C these globals are communals without a section in the object. Expl
 control = "Two names that share a bucket swap when their externs are reversed"
 
 [[tools]]
+id = "bss-order-borland"
+family = "compiler-model"
+status = "recommended"
+what = "Predicts the order and segment of uninitialised globals for six Borland 16-bit releases, C and C++: three name hashes, reversed or plain declaration order"
+language = ["c", "c++"]
+arch = ["x86-16"]
+compiler = ["borland"]
+format = ["omf"]
+refs = ["tools/probes/borland.py", "dave_recon@17f9682:tools/bss_names.py"]
+tests = ["tests/test_borland_order.py"]
+evidence = "Measured here: 6 of 6 modules of about 60 random names for each of 11 release and language pairs"
+limits = "Public int globals in the small model. Statics, far and huge data are not measured. TC++ 1.01 and BC++ 4 were not run"
+control = "All four other models must fail on every module"
+
+[[tools]]
 id = "data-layout-msvc-kit"
 family = "compiler-model"
 status = "recommended"
@@ -505,6 +520,18 @@ tests = ["blood2_recon@26cae3d:scripts/c2trace/test_c2trace.py", "blood2_recon@2
 evidence = "2,124 of 2,124 allocation decisions replayed; closed CDecor::Build"
 limits = "Addresses for the SP3 C2. RTM has only the expression-order part, SP2 nothing. Two traced functions stayed open"
 control = "Predict a captured tie, then refuse another c2.exe"
+
+[[tools]]
+id = "c2scope"
+family = "compiler-model"
+status = "experimental"
+what = "Traces, replays and forces decisions of the Visual C++ back end: registers, scheduling, stack slots, operand order, block layout"
+language = ["c", "c++"]
+compiler = ["msvc-6-pp5", "msvc-7.0", "msvc-7.1", "msvc-8-sp1", "msvc-9-sp1", "msvc-11-u4"]
+external = ["https://github.com/NoahBPeterson/c2scope/tree/d1bc4c8363c559050cdabc9fea53187b2d4bde45", "https://github.com/NoahBPeterson/MSVC-2012-Decomp/tree/166eb0a8f079a886acdb426987403d0e7fa22feb"]
+evidence = "Documents read here, tools not run. The project reports 157 of 157 tests on 13.00.9044 and exact replays of register choices. MIT license"
+limits = "One exact c2.dll per release, checked by hash. Not VC5, VC6 without the Processor Pack, or PP build 8943. Needs uv and Rust, and patches a private copy of c2.dll. A forced match shows which decision differs, not the original source"
+control = "Trace a function that already matches: the prediction must equal its listing, and another c2.dll must be refused"
 
 [[tools]]
 id = "vc5-frame"

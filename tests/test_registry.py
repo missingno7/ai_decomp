@@ -50,6 +50,9 @@ class RegistryTest(unittest.TestCase):
     def test_external_source_can_replace_a_local_ref(self):
         url = "https://github.com/a/b/blob/" + "0" * 40 + "/x.py"
         self.assertEqual(self.broken("tried", refs=None, external=[url]), [])
+        self.assertEqual(self.broken("backlog", source=url), [])
+        self.assertTrue(self.broken("backlog", source="https://github.com/a/b/blob/main/x.py"))
+        self.assertTrue(self.broken("tools", refs=[url]))
 
     def test_fit_orders_exact_then_other_version_then_port(self):
         row = {"compiler": ["watcom-10.6"], "format": ["omf"]}

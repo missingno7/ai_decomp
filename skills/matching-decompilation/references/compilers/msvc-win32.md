@@ -50,6 +50,13 @@ Provenance manifests are in `C:\tools\provenance\`.
   TU: many d3d files need `-O1 -Qip`. ICL 3.0 emits `call [reg+disp]`, where 2.4 loads and then calls,
   and its boolean and multiply idioms differ.
 
+## Tracers for later back ends
+
+[c2scope](https://github.com/NoahBPeterson/c2scope/tree/d1bc4c8363c559050cdabc9fea53187b2d4bde45) traces and forces the decisions of one exact
+`c2.dll` per release: VC6 with Processor Pack 5 (13.00.9044), VS 2002, 2003, 2005 SP1, 2008 SP1 and 2012 Update 4. Compare the SHA-256
+first. VC5, plain VC6 and PP build 8943 are not supported. Its documents describe allocation, scheduling and stack slots for these
+back ends and are worth reading before writing a new model. See registry entry `c2scope`.
+
 ## Codegen rules (VC5 C1/C2)
 
 | Rule | Context | Effect | Status |

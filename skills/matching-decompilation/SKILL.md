@@ -131,7 +131,7 @@ experiments. Read `references/agents.md`.
 
 ## Compiler knowledge (load only the file that matches)
 
-`references/compilers/`: `borland-c.md` (Turbo C 2.0, Turbo C++ 1.00), `borland-pascal.md`
+`references/compilers/`: `borland-c.md` (Turbo C 2.0, Turbo C++ 1.00, Borland C++ 2.0 to 3.1), `borland-pascal.md`
 (TP 5.0 to BP 7.0), `microsoft-c-16bit.md` (MSC 5.x/6.x/7, QuickC, LINK, RTLink),
 `msvc-win32.md` (VC5/VC6, Intel C 2.4/3.0), `watcom.md` (9.5 to 11.0, DOS/4GW, PMODE/W and Win32 PE),
 `gcc-mingw.md` (TDM GCC 4.4.1), `aztec-amiga.md`, `assemblers.md` (TASM/MASM/NASM,

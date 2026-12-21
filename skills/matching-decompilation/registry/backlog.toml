@@ -1,5 +1,6 @@
 # Improvements that exist in one project and are missing in another. The receiving project decides.
 # checked: code (the gap was read in both files), tests (seen in test lists), inferred.
+# The source is a file of a project, a shared file, or a pinned GitHub link when somebody else has it.
 # Delete an entry when the receiver has it or has refused it with a reason.
 
 [[backlog]]
@@ -285,3 +286,19 @@ source = "tools/probes/history.py"
 missing_in = ["mdk_recon", "rayman_recon"]
 checked = "tests"
 risk = "MDK commits no near misses, so its history gives no cases. It would have to keep its drafts"
+
+[[backlog]]
+id = "c2scope-on-vs2012"
+what = "Trace the 13 functions that differ on Windows with c2scope: the pinned c2.dll is exactly the x86 build that it supports. Start with one function that already matches"
+source = "https://github.com/NoahBPeterson/c2scope/tree/d1bc4c8363c559050cdabc9fea53187b2d4bde45"
+missing_in = ["jng_recon"]
+checked = "code"
+risk = "Runs other people's code and patches a private copy of c2.dll, so the owner decides. The hash was compared, no tool was run"
+
+[[backlog]]
+id = "public-hercules-host-functions"
+what = "Six open functions of HERCULES.EXE have a public C version equal to the original except for relocated fields: 0x404CE0, 0x4040D0, 0x403C50, 0x404750, 0x4047C0, 0x404510"
+source = "https://github.com/Torisutan/hercules1997-pc-decomp/tree/6caedc0a6ab763a610f85c6700a12a65940fc6b0"
+missing_in = ["hercules_recon"]
+checked = "tests"
+risk = "No license, so learn from it and do not copy. The three pool functions read the pool bounds through volatile pointers, which is unlikely to be the original source"

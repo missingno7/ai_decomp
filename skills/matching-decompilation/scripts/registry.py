@@ -60,7 +60,7 @@ def problems(reg):
             if SHARED.match(ref):
                 if (REPOSITORY / "matchkit").exists() and not (REPOSITORY / ref).exists():
                     errors.append(f"{label}: {ref} does not exist")
-            elif not REF.match(ref):
+            elif not REF.match(ref) and not (kind == "backlog" and EXTERNAL.match(ref)):
                 errors.append(f"{label}: {ref!r} is neither repo@commit:path nor a shared file")
         for url in row.get("external", []):
             if not EXTERNAL.match(url):
