@@ -550,11 +550,11 @@ id = "id-phase-scan"
 family = "compiler-model"
 status = "validated"
 what = "Shifts the TU-wide id counter with filler declarations to learn whether a residue is context or source"
-compiler = ["msvc-5"]
-refs = ["blood2_recon@26cae3d:scripts/vc5phase.py", "hercules_recon@8976151:scripts/count_scan.py"]
+compiler = ["msvc-5", "msvc-4.2"]
+refs = ["blood2_recon@26cae3d:scripts/vc5phase.py", "hercules_recon@8976151:scripts/count_scan.py", "ignition_recon@a109e27:research/idphase/joint.py", "ignition_recon@a109e27:research/idphase/bodies.py"]
 tests = ["blood2_recon@26cae3d:scripts/test_vc5phase.py"]
-evidence = "One declaration moves 1.1 to 1.2 % of strict functions. On Hercules (RTM) 13 of the 169 open functions of the right size (5,760 bytes) are equal at some count of 0 to 511 unused externs, 12 of them without losing another function of the unit. 94 of the 169 never move"
-limits = "Diagnostic. Filler is never source. Run it before a body search"
+evidence = "One declaration moves 1.1 to 1.2 % of strict functions. On Hercules (RTM) 13 of the 169 open functions of the right size (5,760 bytes) are equal at some count of 0 to 511 unused externs, 12 of them without losing another function of the unit. 94 of the 169 never move. On Ignition (4.2) 117 of 144 open functions move within 32 counts, four bodies (1,616 bytes) are equal at another count, one of them a stored body rejected earlier at count 0, and in 26 of 128 functions another body ranks first once the count is free"
+limits = "Diagnostic. Filler is never source. Run it before a body search, and score candidates at 32 counts before rejecting them. joint.py finds one count layout for a unit and proves it by compiling: three of the four and all 114 accepted functions were equal together. It adds counts only and gives the fewest jumps, not a unique layout"
 control = "The probe command must equal the build command"
 
 [[tools]]
