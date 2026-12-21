@@ -64,7 +64,9 @@ Search in this order of usual leverage. Record each query.
 4. **Ports and console versions.** These give names, types, table layouts and semantics, never x86
    bytes. Exported Android symbols, PS1 decompilations, MIPS overlays that share level tables, and
    symbol-bearing FM Towns builds have all helped (`rayman`, `hercules`, `pop2`).
-5. **Community decompilations and tools.** Before you use one:
+5. **Community decompilations and tools.** In an ai_decomp checkout, `python tools/catalog.py find NAME --all`
+   searches public ones by game, and `find --compiler "visual c++ 4.2"` lists projects that already fought the same compiler.
+   Before you use one:
    - Check that its specimen hash matches your oracle.
    - Derive its address convention: file offset, IDA address or DS-relative.
    - Assume it was edited. One community `asmorig` rewrote CRT instructions (`stunts`).

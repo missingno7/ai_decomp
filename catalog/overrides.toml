@@ -1,0 +1,439 @@
+# Hand decisions for catalog/projects.csv. They win over the rules in tools/catalog.py.
+# add: a project that GitHub does not hold, checked by opening its page. drop: not a matching decompilation, and why.
+# fix: any column of projects.csv.
+
+[[add]]
+repo = "https://gitlab.com/banjo.decomp/banjo-kazooie"
+game = "Banjo-Kazooie"
+platform = "N64"
+compiler = "IDO"
+matched = "100.0"
+language = "C"
+about = "Complete matching decompilation, four versions"
+
+[[add]]
+repo = "https://gitlab.com/dk64_decomp/dk64"
+game = "Donkey Kong 64"
+platform = "N64"
+language = "C"
+about = "Work in progress, builds a matching ROM"
+
+[[add]]
+repo = "https://gitlab.com/kholdfuzion/goldeneye_src"
+game = "GoldenEye 007"
+platform = "N64"
+compiler = "IDO"
+language = "C"
+about = "Decompilation of the US, European and Japanese versions with match status per version"
+
+[[add]]
+repo = "https://gitlab.com/ryandwyer/perfect-dark"
+game = "Perfect Dark"
+platform = "N64"
+compiler = "IDO"
+language = "C"
+about = "Complete matching decompilation"
+
+[[add]]
+repo = "https://gitlab.com/Zusk/dotr-decompilation"
+game = "Yu-Gi-Oh! The Duelists of the Roses"
+platform = "PS2"
+language = "C"
+about = "Byte-matching decompilation, all 2,568 game functions reported matched"
+
+[[add]]
+repo = "https://gitlab.com/Owres/infinite-space-decomp"
+game = "Infinite Space"
+platform = "DS"
+language = "C++"
+about = "Byte-accurate reconstruction of the European release"
+
+[[add]]
+repo = "https://codeberg.org/KeybadeBlox/JSRF-Decompilation"
+game = "Jet Set Radio Future"
+platform = "Xbox"
+level = "listed"
+compiler = "MSVC"
+versions = "Visual C++ 7.0"
+evidence = "listed"
+about = "Delink and match workflow, work in progress"
+
+[[add]]
+repo = "https://codeberg.org/Ivylag/leaflitter"
+game = "Paper Mario: Sticker Star"
+platform = "3DS"
+level = "listed"
+compiler = "armcc"
+evidence = "listed"
+about = "Work in progress, European version. Continues the archived darxoon/leaflitter"
+
+[[drop]]
+repo = "alexcherendakov187/xactdecompile"
+why = "decoder for audio files"
+
+[[drop]]
+repo = "Mostafa-Atallah2020/ctqw-matching-decomp"
+why = "matrix decomposition"
+
+[[drop]]
+repo = "christian-regg/vigb-decoder"
+why = "file format decoder"
+
+[[drop]]
+repo = "apelsito/hgw500-5ghz-driver-reverse-engineer-public"
+why = "driver research"
+
+[[drop]]
+repo = "bizkut/OpenLeonidaLoader"
+why = "console exploit payload"
+
+[[drop]]
+repo = "grunt3714-lgtm/tinyobj-decomp"
+why = "demo of an agent board"
+
+[[drop]]
+repo = "guide-ai/OpenVireo"
+why = "behaviour only"
+
+[[drop]]
+repo = "HackingLZ/CVE-2026-83844-public"
+why = "security proof of concept"
+
+[[drop]]
+repo = "heai25/deadlock-debugging-tool"
+why = "debugging tool of a listed game"
+
+[[drop]]
+repo = "Jog-Ming/faithfulflower"
+why = "Java decompiler"
+
+[[drop]]
+repo = "nbauma109/jd-gui-duo"
+why = "Java decompiler"
+
+[[drop]]
+repo = "MagnaDeaSum/rvsite"
+why = "general reverse engineering utility"
+
+[[drop]]
+repo = "FernaandoJr/MiniKeyboardTool"
+why = ".NET utility"
+
+[[drop]]
+repo = "claderino/postofficedaemon-server-re"
+why = "behaviour only"
+
+[[drop]]
+repo = "gateak/rsmatrix"
+why = "rewrite in Rust"
+
+[[drop]]
+repo = "jackjjh03-cell/OpenSERVO42C-Firmware-Decompilation"
+why = "motor firmware, not compared as C"
+
+[[drop]]
+repo = "ddruutsss/DropDecompiler"
+why = "general decompiler"
+
+[[drop]]
+repo = "najuaircrack/PyDeAMX"
+why = "bytecode decompiler"
+
+[[drop]]
+repo = "sppluginteam/crashdiag"
+why = "says that it does not match"
+
+[[drop]]
+repo = "Wyliemaster/GD-Decompiled"
+why = "says that it does not match"
+
+[[drop]]
+repo = "ScientificBrad/cbm-4064-core"
+why = "disassembly"
+
+[[drop]]
+repo = "obriend7atwit/ghidra-plc-analysis-tools"
+why = "unrelated Ghidra scripts"
+
+[[drop]]
+repo = "aphawkins/bublbobl"
+why = "hardware behaviour"
+
+[[drop]]
+repo = "XomMind/SDL-1.2-InsideRecomp"
+why = "unrelated library fork"
+
+[[drop]]
+repo = "fusionfallreborn/fusionfall-reborn"
+why = "game client distribution"
+
+[[drop]]
+repo = "SanicSlopball/SonicAdvTrilogySuper"
+why = "static recompilation"
+
+[[drop]]
+repo = "Raikaru/Orpheus"
+why = "port built on another project"
+
+[[drop]]
+repo = "aGitrHUbUser/xerox-gigaleak-sm64-template"
+why = "built around leaked source"
+
+[[drop]]
+repo = "Nassib-Rayane/HackerOoT"
+why = "mod base"
+
+[[drop]]
+repo = "SCharryaB3/abandoned-gardens-v2.1-decomp"
+why = "mod"
+
+[[drop]]
+repo = "DeadHamster35/OverKartDecomp"
+why = "mod"
+
+[[drop]]
+repo = "MegaMan64Recomp/MegaMan64Decomp"
+why = "symbol files for a recompilation"
+
+[[drop]]
+repo = "Senpai415/Learning"
+why = "exercise"
+
+[[drop]]
+repo = "CNTianQi233/th06-sdl2"
+why = "port"
+
+[[drop]]
+repo = "Fland0ru/th08-arm64"
+why = "port"
+
+[[drop]]
+repo = "fairy-oracle-sanctuary/th06-plus"
+why = "mod"
+
+[[drop]]
+repo = "revengator/saga-dark"
+why = "other kind of reconstruction"
+
+[[drop]]
+repo = "MarioMaster9/orespawn-decomp"
+why = "Java mod"
+
+[[drop]]
+repo = "enbyte/mcsr-ranked"
+why = "Java mod"
+
+[[drop]]
+repo = "SamuraiOndo/xpoDecomp"
+why = "shader format tool"
+
+[[drop]]
+repo = "jessperler88/Magic-Carpet-Conquest"
+why = "port"
+
+[[drop]]
+repo = "adelpha/Screamer-HD"
+why = "port, only the behaviour is compared"
+
+[[drop]]
+repo = "FatalDecomp/ROLLER"
+why = "port, the matching work is in ROLLER-matching"
+
+[[drop]]
+repo = "abedegno/UW1Decomp"
+why = "moved into abedegno/underworld-exhumed"
+
+[[drop]]
+repo = "Balderding/uwr"
+why = "new game based on another project"
+
+[[drop]]
+repo = "bijansoleymani/mush"
+why = "behaviour only"
+
+[[drop]]
+repo = "gdavidss/simant-snes"
+why = "behaviour only"
+
+[[drop]]
+repo = "EvanClements/jungle-games-decomp"
+why = "behaviour only"
+
+[[drop]]
+repo = "xor2003/airborn-ranger"
+why = "behaviour only"
+
+[[drop]]
+repo = "kDylanHayes/mystery-house-decompilation"
+why = "assembly"
+
+[[drop]]
+repo = "pw32x/CaveWalker_Asm"
+why = "assembly"
+
+[[drop]]
+repo = "BlueManDev/FastRacingLeagueRE"
+why = "says that it does not match"
+
+[[drop]]
+repo = "mpsteppe/f1-challenge-decompiled"
+why = "raw decompiler output"
+
+[[drop]]
+repo = "stillnotadam/Artifice"
+why = "paper about decompiler output"
+
+[[fix]]
+repo = "4XPG/Blue-Wing-Knights-Decomp"
+platform = "PS2"
+
+[[fix]]
+repo = "alainlacroix102/Dressphere"
+platform = "PS2"
+
+[[fix]]
+repo = "diabpsx/psx_decomp"
+platform = "PS1"
+
+[[fix]]
+repo = "amritadyne/White-Knight-Chronicles-2-JP-Byte-Match"
+platform = "PS3"
+
+[[fix]]
+repo = "NaGaa95/sly3-decomp"
+platform = "PS2"
+
+[[fix]]
+repo = "Komasia/sly2-decomp"
+platform = "PS2"
+
+[[fix]]
+repo = "AP-NJA/KRTDL-Decomp"
+platform = "Wii"
+
+[[fix]]
+repo = "Limero/thug2"
+platform = "GameCube"
+
+[[fix]]
+repo = "esp-cpp/tpm-decomp"
+platform = "PS1"
+
+[[fix]]
+repo = "nikitastaf1996/civ2_decomp"
+platform = "PS1"
+
+[[fix]]
+repo = "Subarasheese/ray2dc-decomp"
+platform = "Dreamcast"
+
+[[fix]]
+repo = "matteo-pacini/theme-hospital-decomp"
+platform = "DOS"
+
+[[fix]]
+repo = "ankrh/mom-matching-decomp"
+platform = "DOS"
+kind = "game"
+
+[[fix]]
+repo = "NBlood/Blood-RE"
+platform = "DOS"
+kind = "game"
+compiler = "Watcom"
+
+[[drop]]
+repo = "alfaiotadev/ezdecomp"
+why = "issue board without a named program"
+
+[[drop]]
+repo = "OpenDecomp/example-project"
+why = "example project"
+
+[[drop]]
+repo = "nim-ka/decomp_st_hacking"
+why = "mod"
+
+[[drop]]
+repo = "Ha-Lyn/pokesoulink"
+why = "mod"
+
+[[drop]]
+repo = "encounter/sms-dtk"
+why = "moved to doldecomp/sms"
+
+[[drop]]
+repo = "QianNangong/Winlinez"
+why = "behaviour only"
+
+[[drop]]
+repo = "Wyrelade/OpenWINGS"
+why = "says that only the behaviour matches"
+
+[[drop]]
+repo = "Joshua-1248/Virtuoso-Decompilation"
+why = "matching is a later goal"
+
+[[fix]]
+repo = "missingno7/rayman_recon"
+platform = "DOS"
+
+[[fix]]
+repo = "missingno7/simantw_recon"
+platform = "PC"
+
+[[fix]]
+repo = "anpage/demech2"
+platform = "PC"
+
+[[fix]]
+repo = "sushi-shi/homm1-decomp"
+platform = "PC"
+
+[[fix]]
+repo = "levzzz5154/th10-decomp"
+platform = "PC"
+
+[[fix]]
+repo = "sergiou87/indydesk-decomp"
+platform = "PC"
+
+[[fix]]
+repo = "johnnydcat/sakura-wars-v-decomp"
+platform = "Wii"
+
+[[fix]]
+repo = "dethrace-labs/dethrace"
+platform = "PC"
+
+[[drop]]
+repo = "aaronjmars/evm-decompile"
+why = "smart contracts"
+
+[[drop]]
+repo = "KareemEngSamy/CompDecomp"
+why = "compression exercise"
+
+[[drop]]
+repo = "Aditya-lua/Bunni-Decompiled"
+why = "network software, raw decompiler output"
+
+[[drop]]
+repo = "afectas/gtasa-android-port"
+why = "port"
+
+[[drop]]
+repo = "OnionGunk/pokemon-gunks-emerald"
+why = "mod"
+
+[[drop]]
+repo = "yarkin-y/sensibility-research"
+why = "only the logic is compared"
+
+[[drop]]
+repo = "Yousha/SimpleDotNetObfuscator"
+why = "unrelated"
+
+[[fix]]
+repo = "TheSoraHD/TheLastStoryDecomp"
+kind = "game"

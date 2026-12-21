@@ -58,6 +58,44 @@ Each line contains the module as hex and the expected initialized runs as offset
 A null result calls for rejection. Use `--allow-omitted` only for a producer that permits omitted
 zero checksums. A receiving project's tests can call `check_reader` with a local adapter.
 
+## Find other people's decompilations
+
+`catalog/projects.csv` lists public matching decompilations of games, compilers and firmware, with the compiler that each
+one names. Use it to find somebody who solved the same compiler, engine or game.
+
+```powershell
+python tools/catalog.py find --compiler watcom
+```
+
+```powershell
+python tools/catalog.py find --platform dos --compiler "turbo pascal"
+```
+
+Words search every column: `find lego`. `--kind tool` lists tools for matching, `--urls` prints links only. Each row has a level:
+
+| level | meaning |
+|---|---|
+| stated | the project's own report, description or topic says that it matches, or two weaker signs agree |
+| signs | one weak sign: a README phrase, a progress badge or the files of a matching workflow. Expect some ports and mods |
+| listed | only unbaked.games calls it matching. Hidden unless you add `--all` |
+
+Nothing in it was built or verified here. `matched` is the percentage from the project's own objdiff report. Pure assembly
+listings, repositories without source and projects that say they do not match are left out.
+
+To update it, run `refresh` until it says that nothing remains, then `build` and look at the diff. Correct a wrong row in
+`catalog/overrides.toml`. Names come from [unbaked.games](https://unbaked.games/), [decomp.fun](https://decomp.fun/),
+[awesome-decomp-games](https://github.com/SubmitGame/awesome-decomp-games) (CC0) and GitHub search. Projects that exist
+only on Discord, Codeberg or other hosts are mostly missing, and so are GitHub forks that no list names. On 2026-12-21 the table
+held 203 of the 210 projects on decomp.fun before that list became a source.
+
+```powershell
+python tools/catalog.py refresh
+```
+
+```powershell
+python tools/catalog.py build
+```
+
 ## Search with a template
 
 `matchkit` compiles thousands of versions of a function and finds the combination that gives the original bytes.
@@ -95,6 +133,9 @@ skills/matching-decompilation/
   scripts/search_collisions.py  find discarded distinctions in existing JSON Lines logs
   scripts/omf_controls.py     portable synthetic OMF inputs and expected results
 matchkit/                     shared modules: template search, x86 score, OMF reader, batched Watcom compile
+catalog/projects.csv          public matching decompilations: game, platform, compiler, level (generated)
+catalog/overrides.toml        hand corrections to that table
+tools/catalog.py              search and refresh the table
 docs/shared-tooling.md        how to use matchkit in a project, its rules and the roadmap
 docs/research.md              what was measured, ruled out and left open, and where to invest next
 docs/evolutionary-matching.md what reasoning-guided search can do, evidence and design
