@@ -570,6 +570,18 @@ limits = "C only. A copy can reach states an ordinary file never does, so confir
 control = "Break accepted functions with two random moves and search blind: 16 of 19 repaired. A repaired copy that no ordinary file reproduces must be reported as unconfirmed"
 
 [[tools]]
+id = "id-count-chain"
+family = "compiler-model"
+status = "validated"
+what = "Measures how many ids each spelling uses and at which counts it is exact, in a short file where earlier bodies are placeholders, so changes in several neighbours can be combined without losing a match"
+language = ["c"]
+compiler = ["msvc-4.2"]
+refs = ["ignition_recon@a0defcd:research/idphase/skeleton.py", "ignition_recon@a0defcd:research/idphase/layout.py", "ignition_recon@a0defcd:research/idphase/REPORT.md"]
+evidence = "Four open functions (1,961 bytes) that were exact only at another count became STRICT in the ordinary files with every accepted peer kept and no filler. The solution for two of them changes six functions at once; changing one at a time had failed for all four"
+limits = "C only, tied to one project's build. A chain is a proposal: compile the ordinary file and run the gate. Many chains fit, so the chosen spelling is not evidence of the original. Use only spellings that would be acceptable without the count"
+control = "A body with other code must be exact at no count, and the live body of an accepted function must be exact at offset 0"
+
+[[tools]]
 id = "perturbation-corpus"
 family = "compiler-model"
 status = "validated"
