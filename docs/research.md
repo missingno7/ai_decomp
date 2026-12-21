@@ -133,6 +133,24 @@ not show that no source with the same code is reachable: 19 functions that the s
 - **Decision.** Not the quick gain it was taken for in [the adoption plan](adoption-blood2-hercules.md). The 48 are worth an hour. The rest is the recovery of the data layout,
   one structure or table at a time, and each of them pays for few functions.
 
+### Hercules: which open functions need only another context
+- **Question.** How many of the 169 functions of the right size but with different code are right already, and differ only because the unit declares another number of names?
+- **Result.** 13 functions, 5,760 bytes, measured result: `extern int` filler of 0 to 511 names in front of each of the 62 units of `hercules_recon@8976151`. 94 functions never move, 62 move and stay different.
+  All references of the 13 agree with the addresses that equal functions give. In 9 of 10 units a count exists that closes a function and loses none (12 functions); `handlers_121c0.c` becomes equal as a whole.
+  Shuffling local declarations on top closed none of 107. The length of the source path changes nothing on RTM (2,579 functions, 11 lengths), unlike what Byte Tactics reports for SP3.
+- **Control.** The same checker calls all 2,344 accepted or equal functions of the ledger equal and all 235 others different.
+- **Library callees.** 68 references of the 711 equal functions go to code without a row that the RTM `libcmt`, `nafxcw` or `ctl3d32s` contains; all 68 have that member's bytes at the address, 61 nowhere else in the image. At the address of another library function 0 of 68 compare equal.
+- **Decision.** Run the scan before any body search. Search bodies of the 94, look for headers for the 13.
+
+### What the public projects that finished quickly did
+Read 2026-12-21: documents, not code, and the numbers are theirs. Creation dates in the catalog are dates of publication, so they do not measure the work.
+- **Easy target.** Final Fantasy VII is `/Od`; Destruction Derby 64 (20 hours, no person) is GCC 2.7.2, where m2c drafts are compiled and compared with no model at all. There is no such drafter for optimised x86.
+- **Not what it seems.** Rising Kingdoms is byte-identical with 89.7 % of the code as naked assembly. Third Strike added 44 rules to a rebuilt compiler: with the original one 1,883 of 10,066 functions are exact.
+- **Hard target, really finished.** [Infernal Machine](https://github.com/andrewspode/infernal-machine-decomp-public/tree/ef9054f2d01ae6e2a3ee036e40c6588d17d3c8ed) (VC5 SP3, a little over a month) had an earlier decompilation, a debug build of the same source, and breakpoints in C2 for each kind of residue. It fits the declaration count with labelled filler: 128 functions depend on it.
+  [Byte Tactics](https://github.com/HectorBailey/byte-tactics/tree/fc62db2b927c3f2d8b380712377e1236617c0b8e) (VC5 SP3, 3,267 functions) prints the allocator's own priorities for a function and names functions by address, so that proof of references is a separate, later link.
+- **Cost.** [SimCity 4](https://github.com/ploppable-llama/SimCity4-Decomp/tree/03bce21c547460d2240eff43d527f9260be133e4) (VC7.1) reports 90 to 100 tokens for each matched byte, 99 % matched below 64 bytes and 5 % above 4 KB. It measures each lane, stops a function after 6 variants without progress and a lane after two weak workers.
+- **Decision.** What we lack is not a tool but the order: context scan, then the compiler's own numbers, then a body search, with a stop rule for each. Proof of references runs beside it and does not hold up the code.
+
 ### A small model that writes the statements of a wrong place
 - **Hypothesis.** What the search lacks is the right text at one place, and a model can write it from the original's instructions there. *Support:* the oracle above, 66 of 176.
   *Simplest rival:* take the answers of the most similar training places (inverse frequency of instruction names, operands and pairs) and apply the same change of tokens.

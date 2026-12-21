@@ -553,7 +553,7 @@ what = "Shifts the TU-wide id counter with filler declarations to learn whether 
 compiler = ["msvc-5"]
 refs = ["blood2_recon@26cae3d:scripts/vc5phase.py", "hercules_recon@8976151:scripts/count_scan.py"]
 tests = ["blood2_recon@26cae3d:scripts/test_vc5phase.py"]
-evidence = "One declaration moves 1.1 to 1.2 % of strict functions. Two of two sensitive synthetic functions changed with it here"
+evidence = "One declaration moves 1.1 to 1.2 % of strict functions. On Hercules (RTM) 13 of the 169 open functions of the right size (5,760 bytes) are equal at some count of 0 to 511 unused externs, 12 of them without losing another function of the unit. 94 of the 169 never move"
 limits = "Diagnostic. Filler is never source. Run it before a body search"
 control = "The probe command must equal the build command"
 

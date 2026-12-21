@@ -302,3 +302,19 @@ source = "https://github.com/Torisutan/hercules1997-pc-decomp/tree/6caedc0a6ab76
 missing_in = ["hercules_recon"]
 checked = "tests"
 risk = "No license, so learn from it and do not copy. The three pool functions read the pool bounds through volatile pointers, which is unlikely to be the original source"
+
+[[backlog]]
+id = "hercules-context-only-functions"
+what = "Stop editing the bodies of 13 open functions: they are equal at some declaration count, so only the unit's context is wrong. Look for the missing header, prototypes or neighbours. In handlers_121c0.c one count closes both open functions and the whole unit is equal"
+source = "hercules_recon@8976151:scripts/count_scan.py"
+missing_in = ["hercules_recon"]
+checked = "tests"
+risk = "A count is never evidence for a header (the owner's rule there). It says how many declarations are missing, not which"
+
+[[backlog]]
+id = "library-callees-by-content"
+what = "Prove calls into the C runtime and MFC by comparing the member of the pinned RTM library with the bytes at the called address. For 63 equal functions of HERCULES.EXE (7,728 bytes) such callees are the only failure in the whole-image consistency report"
+source = "hercules_recon@8976151:scripts/consistency.py"
+missing_in = ["hercules_recon"]
+checked = "tests"
+risk = "It feeds the consistency tier, not strict acceptance: that also asks for the closure of each member and its storage. 7 of 68 bodies occur at several addresses, so the name stays open there"

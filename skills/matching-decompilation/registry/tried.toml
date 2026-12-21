@@ -344,3 +344,12 @@ result = "No new match, and none of the 3 known-fix controls was fully solved. T
 outcome = "failed"
 refs = ["ignition_recon@b87c753:research/realizer/REPORT.md"]
 retry_if = "A tested model predicts how a source edit changes the graph the allocator sees (web creation and copy coalescing), not only how the allocator treats a given graph"
+
+[[tried]]
+id = "local-order-with-declaration-count"
+idea = "Shuffle a function's local declarations together with the declaration count of the unit, as a finished Visual C++ 5 project does for its last bytes"
+scope = "Visual C++ 5.0 RTM /O2, 107 open functions of Hercules of the right size with at least two locals that have no initializer, 24 to 36 orders each at count 0 and at the best count, 3,614 compiles"
+result = "None exact. 21 functions had fewer differing bytes, most of them still hundreds"
+outcome = "failed"
+refs = ["hercules_recon@8976151:recovery.json"]
+retry_if = "The only difference left is the order of two named operands. Then compute the order from the compiler's key instead of shuffling"
