@@ -335,3 +335,12 @@ result = "No new match, and 1 of the 5 past fixes found again. The other four ne
 outcome = "failed"
 refs = ["ignition_recon@c068c7f:research/natsweep/ROUND2.md"]
 retry_if = "The sweep is given recovered types, declaration order and data ownership as inputs, or its rewrites come from a type recovery that proposes them"
+
+[[tried]]
+id = "model-filtered-source-realizer"
+idea = "Close stalled regions without a person or a language model: read the register, home or schedule decision the compiler must make, enumerate natural source edits, keep those a replay model of the back end predicts will produce it, compile them in batches"
+scope = "MSVC 4.2 /O2 /G5, Ignition (ignition_recon@b87c753 research/realizer), 1,899 whole-unit trials on 16 large open functions and 3 functions whose fix was known"
+result = "No new match, and none of the 3 known-fix controls was fully solved. The forecast was right in 57 of 71 checkable trials, all repeats of 3 distinct register decisions. An exact replay of the allocator says what a graph becomes; it does not say which graph a source edit creates, and 1,172 trials changed the graph"
+outcome = "failed"
+refs = ["ignition_recon@b87c753:research/realizer/REPORT.md"]
+retry_if = "A tested model predicts how a source edit changes the graph the allocator sees (web creation and copy coalescing), not only how the allocator treats a given graph"
