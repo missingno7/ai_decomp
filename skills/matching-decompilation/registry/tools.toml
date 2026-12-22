@@ -582,6 +582,18 @@ limits = "C only, tied to one project's build. A chain is a proposal: compile th
 control = "A body with other code must be exact at no count, and the live body of an accepted function must be exact at offset 0"
 
 [[tools]]
+id = "unit-position-fit"
+family = "search"
+status = "validated"
+what = "Fits the bodies of a whole unit together: a generator per function family, a pool of exact bodies with their positions, a planner that chains one body per function, and a walk in address order that searches what is still open"
+language = ["c"]
+compiler = ["msvc-4.2"]
+refs = ["ignition_recon@a3942fe:research/idphase/unitfit/README.md", "ignition_recon@a3942fe:research/idphase/unitfit/gpool2.py", "ignition_recon@a3942fe:research/idphase/unitfit/splan.py", "ignition_recon@a3942fe:research/idphase/unitfit/seqpool.py", "ignition_recon@a3942fe:research/idphase/unitfit/unshuf.py"]
+evidence = "One unit went from 24 to 35 STRICT functions (4,443 bytes) in the ordinary file, no accepted function lost, no filler. In the final walk three open functions closed within 10 seconds each at their real position and three did not close; the others came from the pools"
+limits = "C only, tied to one project's build and one unit's generators. Many copies of a body in one file sample only some positions and mislead for functions that call sqrt or fit few positions: compile single copies there. Check for unused locals, a search likes to add them. The chosen local and extern order is not evidence of the original"
+control = "Compile the resulting file and run the gate. Every accepted function must still be exact"
+
+[[tools]]
 id = "perturbation-corpus"
 family = "compiler-model"
 status = "validated"
