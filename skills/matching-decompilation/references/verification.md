@@ -226,6 +226,11 @@ Keep a packer control and a source-build result separate (`rayman_recon@d94c233:
   and four matched only after ABI and layout specialization
   (`overkill_recon@b2ac268:docs/c-match-diff-language.md`).
 - Keep original inline-assembly regions in C as inline assembly.
+- To show that a cited sequence is assembly, the gate should also find it nowhere in compiled code. Attribute each occurrence,
+  and exempt no function, unit or instruction as a whole. Build the units a second time with a marker around each approved block and
+  excuse only what lies between markers when the rest is the same code. Search whole instructions, not bytes: `0f57c0` (xorps) also lies
+  inside `660f57c0` (xorpd), and exact bytes miss the same instructions in another stack slot. An entry that fails excuses nothing, and two
+  entries cannot cite the same original bytes (`dukemp_recon@78f6431:tools/asmlist.py`, VC6; registry `inline-asm-attribution`).
 - Classify carefully:
   - A MASM transliteration of compiled C is debt, not hand assembly (Grand Prix C-first).
   - Retained assembly is not proof of assembly authorship. Empires used 28 standalone plus 8

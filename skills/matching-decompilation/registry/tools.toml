@@ -606,6 +606,19 @@ limits = "One project. Shows the start value only: a changed body can still beha
 control = "The same functions at the end of their unit must give other code. Its first version left the function in the unit and passed with the faulty tool"
 
 [[tools]]
+id = "inline-asm-attribution"
+family = "verify"
+status = "validated"
+what = "Finds where approved inline assembly stands in the compiled code, inlined copies included: a second build has a marker (test eax, NUMBER) around each approved block and must otherwise be the same instructions. Everything outside counts as made by the compiler, so an assembly entry whose instructions occur there is refused"
+language = ["c", "cpp"]
+compiler = ["msvc-6"]
+refs = ["dukemp_recon@78f6431:tools/asmlist.py"]
+tests = ["dukemp_recon@78f6431:tools/attacks.py"]
+evidence = "188 functions of 25 entries attributed completely, no accepted entry or mark changed. The byte search before it refused a genuine rdtsc block because two other approved blocks have the instruction, found xorps inside xorpd, missed four functions with another stack slot, and exempted every function of a unit that includes an approved file"
+limits = "One project, Visual C++ 6. A marker adds code: a different inlining decision or jump layout ends the attribution at that point and the check then refuses. Only the padding of loops is skipped. Costs a second build of the units concerned"
+control = "An unlisted function with the same instruction, compiled code with it in the file of an approved block, a core across two blocks, two entries that excuse each other, every order of the list, and a marked build of other code must all be refused"
+
+[[tools]]
 id = "perturbation-corpus"
 family = "compiler-model"
 status = "validated"
