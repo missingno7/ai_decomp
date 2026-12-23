@@ -566,7 +566,7 @@ language = ["c"]
 compiler = ["msvc-4.2"]
 refs = ["ignition_recon@36f8803:research/idphase/fast.py", "ignition_recon@36f8803:research/idphase/search.py", "ignition_recon@36f8803:research/idphase/inplace.py", "ignition_recon@36f8803:research/idphase/replay.py"]
 evidence = "145 bodies at all counts in 13.5 s. Four open functions (1,401 bytes) became STRICT in the real file with every accepted peer kept and no filler; two came from stored bodies rejected earlier at one count. One of them replaced a solution that had needed volatile"
-limits = "C only. A copy can reach states an ordinary file never does, so confirm each hit in a file with one copy. The search can add temporaries: judge them by source evidence. Most open functions did not close (44 of 119 moved closer)"
+limits = "C only. Two files of 40 copies sample part of a pattern that repeats after about 256 symbols (ignition_recon@ec017d9:research/pipeline/REPORT.md), so exact at no count is not a proof: check near bodies at all 256. A copy can reach states an ordinary file never does, so confirm each hit in a file with one copy. The search can add temporaries: judge them by source evidence. Most open functions did not close (44 of 119 moved closer)"
 control = "Break accepted functions with two random moves and search blind: 16 of 19 repaired. A repaired copy that no ordinary file reproduces must be reported as unconfirmed"
 
 [[tools]]
@@ -592,6 +592,18 @@ refs = ["ignition_recon@a3942fe:research/idphase/unitfit/README.md", "ignition_r
 evidence = "One unit went from 24 to 35 STRICT functions (4,443 bytes) in the ordinary file, no accepted function lost, no filler. In the final walk three open functions closed within 10 seconds each at their real position and three did not close; the others came from the pools"
 limits = "C only, tied to one project's build and one unit's generators. Many copies of a body in one file sample only some positions and mislead for functions that call sqrt or fit few positions: compile single copies there. Check for unused locals, a search likes to add them. The chosen local and extern order is not evidence of the original"
 control = "Compile the resulting file and run the gate. Every accepted function must still be exact"
+
+[[tools]]
+id = "search-in-place-check"
+family = "search"
+status = "validated"
+what = "Takes accepted functions out of their unit, hands them to every search tool as bare drafts and requires the code of the ordinary build, so a wrong place, header, flag or copy layout shows before a search"
+language = ["c", "cpp"]
+compiler = ["msvc-6"]
+refs = ["dukemp_recon@a7fe65b:tools/consistent.py", "dukemp_recon@a7fe65b:tools/search.py"]
+evidence = "96 functions of three search tools equal in two samples, 2 refused with an error message. It fails 12 of 12 with the version that put a missing function at the end of the file, and it found two more faults: file-local functions and types declared in front of the function"
+limits = "One project. Shows the start value only: a changed body can still behave differently in packed copies, so confirm in place"
+control = "The same functions at the end of their unit must give other code. Its first version left the function in the unit and passed with the faulty tool"
 
 [[tools]]
 id = "perturbation-corpus"

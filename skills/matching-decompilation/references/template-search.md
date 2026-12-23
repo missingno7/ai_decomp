@@ -15,7 +15,8 @@ Each of these has ended long searches that could not succeed.
    such a function without knowing the bug.
 3. **Check the context.** Shift the declaration count with filler in scratch. If the residue moves, work on headers,
    types and order.
-4. **Prove the batch.** Compile every accepted function of the unit in the batch form. Each must score 0.
+4. **Prove the batch.** Compile every accepted function of the unit in the batch form. Each must score 0. An open function must
+   also stand [where the original has it](matching-loop.md#one-iteration).
 
 | Compiler | Faithful batch | Not faithful |
 |---|---|---|

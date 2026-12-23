@@ -279,6 +279,15 @@ target = "host tooling for agent runs"
 tooling = "worker launcher, scaling study"
 
 [[repos]]
+name = "dukemp_recon"
+reviewed = "a7fe65b"
+date = "2026-12-23"
+state = "active"
+target = "Win32 PE, EXE and 11 DLLs in C++, VC6 SP5 + Processor Pack, LINK 6.00.8447"
+tooling = "edit and structure search, back end tie and stack slot models, whole-module link diagnosis, gate with attacks"
+note = "Read docs/idioms.md and docs/linking.md. Only the search placement was reviewed for this registry"
+
+[[repos]]
 name = "wormsrt_recon"
 reviewed = "a454aec"
 date = "2026-12-20"

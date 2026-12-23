@@ -276,6 +276,10 @@ class Functions(Compared):
             self.others.append(Object(data))
         self.calibrate()
 
+    def needs(self, name, parts):
+        # Symbol numbers run through the whole file: a change in one function can change the code of a later one.
+        return tuple(sorted(parts))
+
     def symbol(self, name):
         got = [s for s in self.real.where if plain(s) == name]
         if len(got) != 1:

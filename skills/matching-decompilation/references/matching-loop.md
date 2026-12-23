@@ -14,10 +14,21 @@
    - variants already tried, deduplicated by output hash.
 3. **State a hypothesis and its predicted byte effect.** For example: "declaring `length` before
    `sum` moves the `lea` operand into ESI". Add the falsifier.
-4. **Compile in the real context.** That means the full TU with genuine declarations and include
-   order, and the pinned profile for that module. Isolated compiles are fast, but they can change
-   compiler state (GCC `DECL_UID`, VC5 symbol IDs). Confirm in the full TU before you trust a
-   result.
+4. **Score a candidate where the gate will accept it.** That means the full TU with genuine declarations and include
+   order, the pinned profile, the same functions in front and the same place. Old compilers break ties by state
+   that the text in front leaves behind (GCC `DECL_UID`, VC5, VC6 and VC4.2 symbol IDs), so another place is another experiment.
+   - **A function that is not in its unit yet** goes in front of the next function of the original, behind the declarations
+     that stand there, never at the end of the file. One rule for all tools of a project. With VC6, 33 of 637 accepted
+     functions above 500 bytes give other code at the end of their file (`dukemp`). A search that put drafts there measured
+     8 of 133 wrongly; two of those were already exact at their place and scored 102 and 4 differing bytes.
+   - **Isolated files, renamed copies and expanded headers are shortcuts.** Before a search, an unchanged function must
+     give the same code through the search and through the ordinary build. Compile the best versions in place too, not only
+     the exact ones.
+   - **Test that with the function missing from its unit**, as a draft is. A tool that finds it there replaces it in place
+     and hides a wrong rule. Include functions known to depend on their place, or the test has no power
+     (`registry.py show search-in-place-check`).
+   - **A negative result records its place and what stood in front.** If either was wrong or has changed, measure the draft
+     again before reopening or repeating the search: most results stand.
 5. **Compare strictly, then [classify the residue](blocker-diagnosis.md).** Group identical
    outputs under the pinned inputs. A target hash can hide different peers, fixups or layout.
    An object hash describes this build only. Preserve source provenance and controls.

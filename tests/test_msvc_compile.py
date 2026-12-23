@@ -90,6 +90,24 @@ class Text(unittest.TestCase):
         self.assertEqual(V.bound({'_n$S12': 5, '_m$S1': 1, '_m$S2': 2, '_g': 3}), {'_n$S': 5, '_g': 3})
 
 
+    def test_a_score_belongs_to_the_whole_version(self):
+        source = 'int first(int a) { return a; }\nint second(int a) { return a + 1; }\n'
+
+        def problem():                                                 # second is exact only behind the changed first
+            p = V.Functions.__new__(V.Functions)
+            p.source, p.names, p.frame, p.fit, p.layout = source, ['first', 'second'], 'esp', 'grade', 'whole'
+            p.places, p.target = definitions(source), {'second': Code(b'\x33\xc0\xc3')}
+            p.batch = lambda texts, wanted=None: {i: {'first': Code(b'\xc3'), 'second': Code(b'\x33\xc0\xc3' if 'a + 0' in t else b'\x33\xc9\xc3')}
+                                                  for i, t in enumerate(texts)}
+            return p
+        p = problem()
+        start = p.start()
+        right = start.replace('return a;', 'return a + 0;')
+        self.assertEqual(problem().evaluate([right])[right].score, 0)
+        self.assertNotEqual(p.evaluate([start])[start].score, 0)
+        self.assertEqual(p.evaluate([right])[right].score, 0)
+
+
 @unittest.skipUnless(V and EXE.exists(), 'needs Visual C++')
 class Compiled(unittest.TestCase):
     @classmethod
